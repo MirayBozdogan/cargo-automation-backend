@@ -16,9 +16,33 @@ public class Shipment {
     private BigDecimal height;
     private BigDecimal weight;
     private BigDecimal price;
+
     @ManyToOne
-    @JoinColumn(name = "customer_id")
-    private Customer customer;
+    @JoinColumn(name = "sender_id")
+    private Customer sender;
+
+    @ManyToOne
+    @JoinColumn(name = "receiver_id")
+    private Customer receiver;
+
+    private Integer senderAddressId;
+    private Integer receiverAddressId;
+
+    private String senderName;
+    private String senderSurname;
+    private String senderCity;
+    private String senderDistrict;
+    private String senderAddressText;
+
+
+    private String receiverName;
+    private String receiverSurname;
+    private String receiverCity;
+    private String receiverDistrict;
+    private String receiverAddressText;
+
+    @Column(unique = true, nullable = false, length = 12)
+    private String barcode;
 
     public Integer getId() {
         return id;
@@ -68,11 +92,124 @@ public class Shipment {
         this.price = price;
     }
 
-    public Customer getCustomer() {
-        return customer;
+    public Customer getSender() {
+        return sender;
     }
 
-    public void setCustomer(Customer customer) {
-        this.customer = customer;
+    public void setSender(Customer sender) {
+        this.sender = sender;
+    }
+
+    public Customer getReceiver() {
+        return receiver;
+    }
+
+    public void setReceiver(Customer receiver) {
+        this.receiver = receiver;
+    }
+
+    public Integer getSenderAddressId() {
+        return senderAddressId;
+    }
+
+    public void setSenderAddressId(Integer senderAddressId) {
+        this.senderAddressId = senderAddressId;
+    }
+
+    public Integer getReceiverAddressId() {
+        return receiverAddressId;
+    }
+
+    public void setReceiverAddressId(Integer receiverAddressId) {
+        this.receiverAddressId = receiverAddressId;
+    }
+
+    public String getSenderCity() {
+        return senderCity;
+    }
+
+    public void setSenderCity(String senderCity) {
+        this.senderCity = senderCity;
+    }
+
+    public String getSenderDistrict() {
+        return senderDistrict;
+    }
+
+    public void setSenderDistrict(String senderDistrict) {
+        this.senderDistrict = senderDistrict;
+    }
+
+
+    public String getReceiverCity() {
+        return receiverCity;
+    }
+
+    public void setReceiverCity(String receiverCity) {
+        this.receiverCity = receiverCity;
+    }
+
+    public String getReceiverDistrict() {
+        return receiverDistrict;
+    }
+
+    public void setReceiverDistrict(String receiverDistrict) {
+        this.receiverDistrict = receiverDistrict;
+    }
+
+    public String getReceiverAddressText() {
+        return receiverAddressText;
+    }
+
+    public void setReceiverAddressText(String receiverAddressText) {
+        this.receiverAddressText = receiverAddressText;
+    }
+
+    public String getSenderAddressText() {
+        return senderAddressText;
+    }
+
+    public void setSenderAddressText(String senderAddressText) {
+        this.senderAddressText = senderAddressText;
+    }
+
+    public String getSenderName() {
+        return senderName;
+    }
+
+    public void setSenderName(String senderName) {
+        this.senderName = senderName;
+    }
+
+    public String getSenderSurname() {
+        return senderSurname;
+    }
+
+    public void setSenderSurname(String senderSurname) {
+        this.senderSurname = senderSurname;
+    }
+
+    public String getReceiverName() {
+        return receiverName;
+    }
+
+    public void setReceiverName(String receiverName) {
+        this.receiverName = receiverName;
+    }
+
+    public String getReceiverSurname() {
+        return receiverSurname;
+    }
+
+    public void setReceiverSurname(String receiverSurname) {
+        this.receiverSurname = receiverSurname;
+    }
+
+    public String getBarcode() {
+        return barcode;
+    }
+
+    public void setBarcode(String barcode) {
+        this.barcode = barcode;
     }
 }
