@@ -17,7 +17,7 @@ import static org.mockito.Mockito.*;
 @SuppressWarnings({"unchecked", "rawtypes"})
 class UserSearchTests {
     UserRepository users = mock(UserRepository.class);
-    UserService service = new UserService(users, mock(AddressRepository.class));
+    UserService service = new UserService(users, mock(AddressRepository.class), mock(EmailVerificationService.class));
     User current = new User();
     @BeforeEach void setup() {
         current.setId(7); current.setEmail("me@example.test");

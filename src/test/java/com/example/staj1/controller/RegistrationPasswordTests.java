@@ -4,6 +4,7 @@ import com.example.staj1.exception.GlobalExceptionHandler;
 import com.example.staj1.model.User;
 import com.example.staj1.repository.UserRepository;
 import com.example.staj1.service.AuthService;
+import com.example.staj1.service.EmailVerificationService;
 import com.example.staj1.service.JwtService;
 import java.util.Map;
 import org.junit.jupiter.api.*;
@@ -19,10 +20,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class RegistrationPasswordTests {
-    UserRepository users; MockMvc mvc; BCryptPasswordEncoder encoder;
+    UserRepository users; MockMvc mvc; BCryptPasswordEncoder encoder; EmailVerificationService verification;
     @BeforeEach void setup() {
-        users = mock(UserRepository.class); encoder = new BCryptPasswordEncoder();
-        mvc = MockMvcBuilders.standaloneSetup(new AuthController(new AuthService(users, encoder, mock(JwtService.class)), new com.example.staj1.security.AuthCookies(false, "Strict")))
+        users = mock(UserRepository.class); encoder = new BCryptPasswordEncoder(); verification = mock(EmailVerificationService.class);
+        mvc = MockMvcBuilders.standaloneSetup(new AuthController(new AuthService(users, encoder, mock(JwtService.class), verification), new com.example.staj1.security.AuthCookies(false, "Strict")))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
     }
     String body(String password) {
@@ -36,13 +37,16 @@ class RegistrationPasswordTests {
         assertEquals("USER", captor.getValue().getRole());
         assertNotEquals(password, captor.getValue().getPassword());
         assertTrue(encoder.matches(password,captor.getValue().getPassword()));
+        // Kendi kaydını yapan müşteri doğrulanmamış başlar ve bağlantı e-postası gönderilir.
+        assertFalse(captor.getValue().isEmailVerified());
+        verify(verification).sendVerification(captor.getValue());
     }
     @Test void seventyTwoAsciiBytesAreAcceptedAndHashed() throws Exception { accepted("a".repeat(72)); }
     @Test void seventyTwoUtf8BytesAreAcceptedAndHashed() throws Exception { accepted("ş".repeat(36)); }
     @Test void overLimitAsciiPasswordIsRejectedWithClearMessageBeforeDatabaseAccess() throws Exception {
         mvc.perform(post("/auth/register").contentType(MediaType.APPLICATION_JSON).content(body("a".repeat(73))))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("Şifre UTF-8 biçiminde 72 baytı geçemez."));
-        verifyNoInteractions(users);
+        verifyNoInteractions(users, verification);
     }
     @Test void utf8ByteLimitIsAppliedInsteadOfCharacterCount() throws Exception {
         for (String password : new String[]{"ş".repeat(37), "a".repeat(71)+"ş"}) {

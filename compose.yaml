@@ -49,6 +49,7 @@ services:
       MAIL_HOST: mailpit
       MAIL_PORT: 1025
       PASSWORD_RESET_URL: ${PASSWORD_RESET_URL:-http://localhost:3000/reset-password}
+      EMAIL_VERIFICATION_URL: ${EMAIL_VERIFICATION_URL:-http://localhost:3000/verify-email}
     ports:
       - "127.0.0.1:8080:8080"
 

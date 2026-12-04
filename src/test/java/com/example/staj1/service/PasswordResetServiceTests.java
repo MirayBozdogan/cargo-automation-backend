@@ -81,11 +81,14 @@ class PasswordResetServiceTests {
     }
 
     @Test void validLinkSetsPasswordEndsSessionsAndIsUsedOnce() {
+        user.setEmailVerified(false);
         stored(NOW.plusSeconds(600), null);
         when(tokens.markUsed(3L, NOW)).thenReturn(1);
         service.resetPassword(new ResetPasswordRequest("baglanti", "yeni-sifre-2"));
         assertTrue(encoder.matches("yeni-sifre-2", user.getPassword()));
         assertEquals(1, user.getTokenVersion());
+        // Bağlantı bu adrese ulaştığı için adres de doğrulanmış olur.
+        assertTrue(user.isEmailVerified());
         verify(users).save(user); verify(tokens).markUsed(3L, NOW); verify(tokens).expireUnusedForUser(7, NOW);
     }
 

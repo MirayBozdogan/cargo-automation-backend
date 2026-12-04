@@ -32,7 +32,7 @@ class ChangePasswordControllerTests {
         user = new User(); user.setEmail(EMAIL); user.setRole("USER"); user.setActive(true);
         user.setPassword(encoder.encode("eski-sifre-1"));
         when(users.findByEmail(EMAIL)).thenReturn(Optional.of(user));
-        mvc = MockMvcBuilders.standaloneSetup(new AccountController(new AuthService(users, encoder, jwt),
+        mvc = MockMvcBuilders.standaloneSetup(new AccountController(new AuthService(users, encoder, jwt, mock(com.example.staj1.service.EmailVerificationService.class)),
                         new com.example.staj1.security.AuthCookies(false, "Strict")))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
     }
