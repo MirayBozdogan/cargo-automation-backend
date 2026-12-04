@@ -3,6 +3,7 @@ package com.example.staj1.service;
 import com.example.staj1.Dto.ChangePasswordRequest;
 import com.example.staj1.Dto.LoginRequest;
 import com.example.staj1.Dto.RegisterRequest;
+import com.example.staj1.exception.GlobalExceptionHandler.EmailNotVerifiedException;
 import com.example.staj1.model.User;
 import com.example.staj1.model.UserRole;
 import com.example.staj1.repository.UserRepository;
@@ -17,15 +18,18 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final EmailVerificationService emailVerificationService;
 
     public AuthService(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
-            JwtService jwtService) {
+            JwtService jwtService,
+            EmailVerificationService emailVerificationService) {
 
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.emailVerificationService = emailVerificationService;
     }
 
     // BCrypt 72 bayttan sonrasını yok sayar; daha uzun şifre sessizce kısaltılmış gibi davranırdı.
@@ -64,8 +68,11 @@ public class AuthService {
         );
 
         user.setRole(UserRole.USER.name());
+        // Müşteri, e-postasındaki bağlantıyı açana kadar giriş yapamaz.
+        user.setEmailVerified(false);
 
         userRepository.save(user);
+        emailVerificationService.sendVerification(user);
     }
 
 
@@ -90,6 +97,12 @@ public class AuthService {
             throw new IllegalArgumentException(
                     "Email veya şifre hatalı."
             );
+        }
+
+        // Şifre doğrulandıktan sonra kontrol edilir; yanlış şifreyle hesabın doğrulanma durumu öğrenilemez.
+        if (!user.isEmailVerified()) {
+            throw new EmailNotVerifiedException(
+                    "E-posta adresin henüz doğrulanmadı. Gelen kutundaki bağlantıyı aç veya yeni bağlantı iste.");
         }
 
         return jwtService.generateToken(user);

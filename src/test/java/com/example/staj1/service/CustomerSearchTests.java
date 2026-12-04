@@ -17,7 +17,7 @@ import static org.mockito.Mockito.*;
 @SuppressWarnings({"unchecked", "rawtypes"})
 class CustomerSearchTests {
     UserRepository users = mock(UserRepository.class);
-    UserService service = new UserService(users,mock(AddressRepository.class));
+    UserService service = new UserService(users, mock(AddressRepository.class), mock(EmailVerificationService.class));
     User current = new User(); Pageable pageable = PageRequest.of(0,10,Sort.by("id").descending());
     @BeforeEach void setup() {
         current.setRole("STAFF"); current.setEmail("staff@example.test");

@@ -18,14 +18,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Base64;
-import java.util.HexFormat;
 
 @Service
 public class PasswordResetService {
@@ -43,7 +38,6 @@ public class PasswordResetService {
     private final Clock clock;
     private final String resetUrl;
     private final String mailFrom;
-    private final SecureRandom random = new SecureRandom();
 
     @Autowired
     public PasswordResetService(UserRepository users, PasswordResetTokenRepository tokens,
@@ -116,22 +110,17 @@ public class PasswordResetService {
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
         // Şifresini unutan kişinin hesabı başkasının elinde olabilir; açık bütün oturumlar kapanır.
         user.setTokenVersion(user.getTokenVersion() + 1);
+        // Bağlantı bu adrese gönderildiği için adresin sahibi olduğu da kanıtlanmış olur.
+        user.setEmailVerified(true);
         users.save(user);
         tokens.expireUnusedForUser(user.getId(), now);
     }
 
     private String newToken() {
-        byte[] bytes = new byte[32];
-        random.nextBytes(bytes);
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        return OneTimeToken.generate();
     }
 
     static String hash(String token) {
-        try {
-            byte[] digest = MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(digest);
-        } catch (NoSuchAlgorithmException ex) {
-            throw new IllegalStateException(ex);
-        }
+        return OneTimeToken.hash(token);
     }
 }

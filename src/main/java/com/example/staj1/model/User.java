@@ -45,6 +45,11 @@ public class User implements UserDetails {
     @Column(name = "token_version", nullable = false, columnDefinition = "integer default 0")
     private int tokenVersion = 0;
 
+    // Varsayılan true: yönetici/personel hesapları ve V4 öncesi hesaplar doğrulanmış sayılır.
+    // Yalnız kendi kaydını yapan müşteri ve e-postasını değiştiren kullanıcı false ile başlar.
+    @Column(name = "email_verified", nullable = false, columnDefinition = "boolean default true")
+    private boolean emailVerified = true;
+
     @JsonIgnore
     @OneToMany(mappedBy = "user")
     private List<Address> addresses;
@@ -152,6 +157,10 @@ public class User implements UserDetails {
     public int getTokenVersion() { return tokenVersion; }
 
     public void setTokenVersion(int tokenVersion) { this.tokenVersion = tokenVersion; }
+
+    public boolean isEmailVerified() { return emailVerified; }
+
+    public void setEmailVerified(boolean emailVerified) { this.emailVerified = emailVerified; }
 
     @Override
     public boolean isEnabled() { return active; }

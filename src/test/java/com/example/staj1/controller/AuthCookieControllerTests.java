@@ -24,7 +24,42 @@ class AuthCookieControllerTests {
     final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
     MockMvc mvc(AuthCookies cookies) {
-        return MockMvcBuilders.standaloneSetup(new AuthController(new AuthService(users, encoder, jwt), cookies)).build();
+        return MockMvcBuilders.standaloneSetup(new AuthController(new AuthService(users, encoder, jwt, mock(com.example.staj1.service.EmailVerificationService.class)), cookies)).build();
+    }
+
+    // Hata yanıtının gövdesini görmek için uygulamadaki hata yakalayıcıyla kurulur.
+    MockMvc mvcWithErrors() {
+        return MockMvcBuilders.standaloneSetup(new AuthController(new AuthService(users, encoder, jwt, mock(com.example.staj1.service.EmailVerificationService.class)), new AuthCookies(false, "Strict")))
+                .setControllerAdvice(new com.example.staj1.exception.GlobalExceptionHandler()).build();
+    }
+
+    User unverified() {
+        User user = new User(); user.setEmail("yeni@example.test"); user.setRole("USER");
+        user.setPassword(encoder.encode("dogru-sifre-123")); user.setActive(true); user.setEmailVerified(false);
+        when(users.findByEmail("yeni@example.test")).thenReturn(Optional.of(user));
+        return user;
+    }
+
+    @Test void unverifiedAccountWithRightPasswordGetsForbiddenCodeAndNoCookie() throws Exception {
+        unverified();
+        var response = mvcWithErrors().perform(post("/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"yeni@example.test\",\"password\":\"dogru-sifre-123\"}"))
+                .andReturn().getResponse();
+        assertEquals(403, response.getStatus());
+        assertTrue(response.getContentAsString(java.nio.charset.StandardCharsets.UTF_8).contains("\"code\":\"EMAIL_NOT_VERIFIED\""));
+        assertNull(response.getHeader("Set-Cookie"));
+        verifyNoInteractions(jwt);
+    }
+
+    @Test void unverifiedAccountWithWrongPasswordGetsTheUsualError() throws Exception {
+        unverified();
+        var response = mvcWithErrors().perform(post("/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"yeni@example.test\",\"password\":\"yanlis-sifre-123\"}"))
+                .andReturn().getResponse();
+        assertEquals(400, response.getStatus());
+        assertFalse(response.getContentAsString(java.nio.charset.StandardCharsets.UTF_8).contains("EMAIL_NOT_VERIFIED"));
     }
 
     @Test void loginSetsHttpOnlySessionCookieAndDoesNotReturnTheToken() throws Exception {

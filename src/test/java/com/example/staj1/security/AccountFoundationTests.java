@@ -39,7 +39,7 @@ class AccountFoundationTests {
         User user = new User(); user.setActive(false);
         when(users.findByEmail(email)).thenReturn(Optional.of(user));
         LoginRequest request = new LoginRequest(); request.setEmail(email); request.setPassword(password);
-        assertThrows(IllegalArgumentException.class, () -> new AuthService(users, encoder, jwt).login(request));
+        assertThrows(IllegalArgumentException.class, () -> new AuthService(users, encoder, jwt, mock(com.example.staj1.service.EmailVerificationService.class)).login(request));
         verifyNoInteractions(encoder, jwt);
     }
     @Test void inactiveAccountCannotUseExistingToken() throws Exception {

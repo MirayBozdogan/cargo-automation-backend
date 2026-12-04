@@ -26,13 +26,16 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final AddressRepository addressRepository;
+    private final EmailVerificationService emailVerificationService;
 
     public UserService(
             UserRepository userRepository,
-            AddressRepository addressRepository) {
+            AddressRepository addressRepository,
+            EmailVerificationService emailVerificationService) {
 
         this.userRepository = userRepository;
         this.addressRepository = addressRepository;
+        this.emailVerificationService = emailVerificationService;
     }
 
     public CurrentUserResponse getMe() {
@@ -168,6 +171,9 @@ public class UserService {
             );
         }
 
+        // Yeni adres doğrulanana kadar giriş yapılamaz. Oturum anahtarı e-postaya bağlı olduğu için arayüz zaten çıkış yaptırır.
+        boolean emailChanged = !user.getEmail().equalsIgnoreCase(userRequest.getEmail());
+
         user.setName(userRequest.getName());
         user.setSurname(userRequest.getSurname());
         user.setEmail(userRequest.getEmail());
@@ -175,7 +181,14 @@ public class UserService {
         user.setTc(userRequest.getTc());
         user.setTelNo(userRequest.getTelNo());
 
-        return userRepository.save(user);
+        if (emailChanged) {
+            user.setEmailVerified(false);
+        }
+        User saved = userRepository.save(user);
+        if (emailChanged) {
+            emailVerificationService.sendVerification(saved);
+        }
+        return saved;
     }
 
     public void deleteUser(Integer id) {

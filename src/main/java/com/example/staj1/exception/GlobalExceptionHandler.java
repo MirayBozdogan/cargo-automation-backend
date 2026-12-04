@@ -58,6 +58,21 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.BAD_REQUEST)
                 .body(error);
     }
+    // Şifre doğru ama e-posta doğrulanmamış. Arayüz "code" alanına bakıp yeni bağlantı isteme seçeneğini gösterir.
+    public static class EmailNotVerifiedException extends RuntimeException {
+
+        public EmailNotVerifiedException(String message) {
+            super(message);
+        }
+    }
+    @ExceptionHandler(EmailNotVerifiedException.class)
+    public ResponseEntity<Map<String, String>> handleEmailNotVerified(
+            EmailNotVerifiedException ex) {
+
+        return ResponseEntity
+                .status(HttpStatus.FORBIDDEN)
+                .body(Map.of("message", ex.getMessage(), "code", "EMAIL_NOT_VERIFIED"));
+    }
     public static class DuplicateResourceException extends RuntimeException {
 
         public DuplicateResourceException(String message) {
