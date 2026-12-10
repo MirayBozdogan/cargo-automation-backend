@@ -128,4 +128,12 @@ public class AuthService {
         userRepository.save(user);
         return jwtService.generateToken(user);
     }
+
+    // Sürüm artınca bu hesap için o ana kadar verilmiş bütün oturum anahtarları (bu cihazınki dahil) reddedilir.
+    public void logoutAllSessions(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new IllegalArgumentException("Kullanıcı bulunamadı."));
+        user.setTokenVersion(user.getTokenVersion() + 1);
+        userRepository.save(user);
+    }
 }

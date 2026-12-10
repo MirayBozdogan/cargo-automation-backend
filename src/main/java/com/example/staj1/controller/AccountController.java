@@ -33,4 +33,13 @@ public class AccountController {
                 .header(HttpHeaders.SET_COOKIE, authCookies.session(token).toString())
                 .body(Map.of("message", "Şifreniz değiştirildi. Diğer cihazlardaki oturumlar kapatıldı."));
     }
+
+    // Kayıp/çalınan cihaz veya ortak bilgisayarda açık kalmış oturumlar için: bu cihaz dahil her yerden çıkış.
+    @PostMapping("/logout-all")
+    public ResponseEntity<Map<String, String>> logoutAll(Authentication authentication) {
+        authService.logoutAllSessions(authentication.getName());
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, authCookies.cleared().toString())
+                .body(Map.of("message", "Bütün cihazlardaki oturumların kapatıldı."));
+    }
 }
