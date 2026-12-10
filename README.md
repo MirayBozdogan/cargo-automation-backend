@@ -152,11 +152,12 @@ Price calculation uses `width × length × height / 3000`, rounded to two decima
 
 ## Main API routes
 
-`POST /auth/login` sets the JWT in an `HttpOnly` cookie named `cargo_session` (`SameSite=Strict`, 24 hours) and does not return the token in the response body, so browser JavaScript cannot read it. `POST /auth/logout` expires the cookie. An `Authorization: Bearer <token>` header is still accepted for API tools. Accounts and roles are rechecked from the database on each request; deactivation rejects an existing token too. Logout is stateless: a token copied before logout stays valid until it expires. Changing the password raises the account's token version (`users.token_version`, carried in the token as `ver`), so every token issued before the change is rejected.
+`POST /auth/login` sets the JWT in an `HttpOnly` cookie named `cargo_session` (`SameSite=Strict`, 24 hours) and does not return the token in the response body, so browser JavaScript cannot read it. `POST /auth/logout` expires the cookie. An `Authorization: Bearer <token>` header is still accepted for API tools. Accounts and roles are rechecked from the database on each request; deactivation rejects an existing token too. Logout is stateless: a token copied before logout stays valid until it expires; `POST /users/me/logout-all` ends all of them. Changing the password raises the account's token version (`users.token_version`, carried in the token as `ver`), so every token issued before the change is rejected.
 
 | Method | Route | Access / purpose |
 | --- | --- | --- |
 | POST | `/auth/register`, `/auth/login`, `/auth/logout` | Public registration (emails a verification link), login (sets session cookie) and logout |
+| POST | `/users/me/logout-all` | Authenticated. Ends every session of the account, including this one (raises `token_version` and expires the cookie) |
 | POST | `/auth/verify-email` | Public. Marks the account's email as verified with the link's token |
 | POST | `/auth/resend-verification` | Public. Emails a new verification link if an unverified active account has this address; the response is the same either way |
 | POST | `/auth/forgot-password` | Public. Emails a one-time reset link if an active account has this address; the response is the same either way |
