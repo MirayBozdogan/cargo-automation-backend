@@ -78,6 +78,25 @@ class EmailVerificationPersistenceTests {
         verification.verify(new VerifyEmailRequest(second));
     }
 
+    @Test void emailChangeWaitsUntilNewAddressIsVerified() {
+        verification.verify(new VerifyEmailRequest(lastLink()));
+        em.flush(); em.clear();
+        User user = users.findByEmail(email).orElseThrow();
+        user.setPendingEmail("yeni-" + email);
+        clearInvocations(mail);
+        verification.sendVerification(users.saveAndFlush(user));
+        String link = lastLink();
+
+        // Doğrulamadan önce giriş eski adresle sürer.
+        assertNotNull(auth.login(login()));
+        verification.verify(new VerifyEmailRequest(link));
+        em.flush(); em.clear();
+        User moved = users.findById(user.getId()).orElseThrow();
+        assertEquals("yeni-" + email, moved.getEmail());
+        assertNull(moved.getPendingEmail());
+        assertTrue(users.findByEmail(email).isEmpty());
+    }
+
     @Test void accountsWithoutExplicitValueAreVerifiedByDefault() {
         // V4 öncesi hesaplar ve yöneticinin açtığı hesaplar için sütun varsayılanı true olmalıdır.
         em.createNativeQuery("insert into users (name, surname, email, role, active) values ('Eski', 'Hesap', :email, 'USER', true)")

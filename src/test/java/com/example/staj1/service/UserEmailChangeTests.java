@@ -32,16 +32,27 @@ class UserEmailChangeTests {
         return request;
     }
 
-    @Test void newEmailMustBeVerifiedAgain() {
+    @Test void newEmailWaitsForVerificationAndLoginAddressStays() {
         User saved = service.guncelle(7, request("yeni@example.test"));
-        assertEquals("yeni@example.test", saved.getEmail());
-        assertFalse(saved.isEmailVerified());
+        assertEquals("ayse@example.test", saved.getEmail());
+        assertEquals("yeni@example.test", saved.getPendingEmail());
+        assertTrue(saved.isEmailVerified());
         verify(verification).sendVerification(saved);
     }
 
-    @Test void unchangedOrOnlyCaseChangedEmailStaysVerified() {
+    @Test void mistypedPendingEmailCanBeReplaced() {
+        service.guncelle(7, request("yeni@exmple.test"));
+        service.guncelle(7, request("yeni@example.test"));
+        assertEquals("ayse@example.test", current.getEmail());
+        assertEquals("yeni@example.test", current.getPendingEmail());
+        verify(verification, times(2)).sendVerification(current);
+    }
+
+    @Test void unchangedOrOnlyCaseChangedEmailNeedsNoVerification() {
         service.guncelle(7, request("ayse@example.test"));
         service.guncelle(7, request("Ayse@Example.test"));
+        assertEquals("Ayse@Example.test", current.getEmail());
+        assertNull(current.getPendingEmail());
         assertTrue(current.isEmailVerified());
         verifyNoInteractions(verification);
     }

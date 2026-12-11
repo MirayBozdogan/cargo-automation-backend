@@ -104,6 +104,47 @@ class EmailVerificationServiceTests {
         assertFalse(user.isEmailVerified()); verify(users, never()).save(any());
     }
 
+    @Test void sendGoesToPendingAddressWhenThereIsOne() {
+        user.setEmailVerified(true); user.setPendingEmail("yeni@example.test");
+        service.sendVerification(user);
+        var saved = ArgumentCaptor.forClass(EmailVerificationToken.class); verify(tokens).save(saved.capture());
+        assertEquals("yeni@example.test", saved.getValue().getEmail());
+        var mailCaptor = ArgumentCaptor.forClass(SimpleMailMessage.class); verify(mail).send(mailCaptor.capture());
+        assertArrayEquals(new String[]{"yeni@example.test"}, mailCaptor.getValue().getTo());
+    }
+
+    @Test void pendingLinkMovesAddressAndEndsSessions() {
+        user.setEmailVerified(true); user.setPendingEmail("yeni@example.test");
+        stored("yeni@example.test", NOW.plusSeconds(600), null);
+        when(tokens.markUsed(4L, NOW)).thenReturn(1);
+        service.verify(new VerifyEmailRequest("baglanti"));
+        assertEquals("yeni@example.test", user.getEmail());
+        assertNull(user.getPendingEmail());
+        assertTrue(user.isEmailVerified());
+        assertEquals(1, user.getTokenVersion());
+        verify(users).save(user);
+    }
+
+    @Test void pendingAddressTakenMeanwhileIsRefusedAndCurrentAddressStays() {
+        user.setEmailVerified(true); user.setPendingEmail("yeni@example.test");
+        stored("yeni@example.test", NOW.plusSeconds(600), null);
+        when(tokens.markUsed(4L, NOW)).thenReturn(1);
+        when(users.existsByEmail("yeni@example.test")).thenReturn(true);
+        assertEquals(EmailVerificationService.EMAIL_TAKEN,
+                assertThrows(IllegalArgumentException.class, () -> service.verify(new VerifyEmailRequest("baglanti"))).getMessage());
+        assertEquals("ayse@example.test", user.getEmail());
+        verify(users, never()).save(any());
+    }
+
+    @Test void linkForEarlierPendingAddressIsRefused() {
+        user.setEmailVerified(true); user.setPendingEmail("dogru@example.test");
+        stored("yanlis@example.test", NOW.plusSeconds(600), null);
+        when(tokens.markUsed(4L, NOW)).thenReturn(1);
+        assertThrows(IllegalArgumentException.class, () -> service.verify(new VerifyEmailRequest("baglanti")));
+        assertEquals("ayse@example.test", user.getEmail());
+        verify(users, never()).save(any());
+    }
+
     @Test void linkSentToOldAddressCannotVerifyNewAddress() {
         stored("eski@example.test", NOW.plusSeconds(600), null);
         when(tokens.markUsed(4L, NOW)).thenReturn(1);

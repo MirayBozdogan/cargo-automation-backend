@@ -41,7 +41,8 @@ public class UserService {
     public CurrentUserResponse getMe() {
         User user = getCurrentUser();
         return new CurrentUserResponse(user.getId(), user.getName(), user.getSurname(),
-                user.getEmail(), user.getAge(), user.getTc(), user.getTelNo(), user.getRole(), user.isActive());
+                user.getEmail(), user.getAge(), user.getTc(), user.getTelNo(), user.getRole(), user.isActive(),
+                user.getPendingEmail());
     }
 
     public User userGet(Integer id) {
@@ -171,19 +172,22 @@ public class UserService {
             );
         }
 
-        // Yeni adres doğrulanana kadar giriş yapılamaz. Oturum anahtarı e-postaya bağlı olduğu için arayüz zaten çıkış yaptırır.
+        // Yeni adres hemen yazılmaz: doğrulanana kadar pending_email'de bekler, giriş eski adresle sürer.
+        // Yanlış yazılan adres hesabı kilitlemez; kullanıcı formu tekrar kaydedince yeni bağlantı gider.
         boolean emailChanged = !user.getEmail().equalsIgnoreCase(userRequest.getEmail());
 
         user.setName(userRequest.getName());
         user.setSurname(userRequest.getSurname());
-        user.setEmail(userRequest.getEmail());
+        if (emailChanged) {
+            user.setPendingEmail(userRequest.getEmail());
+        } else {
+            // Yalnız büyük/küçük harf farkı aynı posta kutusudur; doğrulama gerekmez.
+            user.setEmail(userRequest.getEmail());
+        }
         user.setAge(userRequest.getAge());
         user.setTc(userRequest.getTc());
         user.setTelNo(userRequest.getTelNo());
 
-        if (emailChanged) {
-            user.setEmailVerified(false);
-        }
         User saved = userRepository.save(user);
         if (emailChanged) {
             emailVerificationService.sendVerification(saved);

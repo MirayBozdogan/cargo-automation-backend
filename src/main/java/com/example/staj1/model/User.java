@@ -50,6 +50,11 @@ public class User implements UserDetails {
     @Column(name = "email_verified", nullable = false, columnDefinition = "boolean default true")
     private boolean emailVerified = true;
 
+    // Doğrulanmayı bekleyen yeni e-posta. Bağlantı açılınca email alanına taşınır.
+    @JsonIgnore
+    @Column(name = "pending_email")
+    private String pendingEmail;
+
     @JsonIgnore
     @OneToMany(mappedBy = "user")
     private List<Address> addresses;
@@ -161,6 +166,10 @@ public class User implements UserDetails {
     public boolean isEmailVerified() { return emailVerified; }
 
     public void setEmailVerified(boolean emailVerified) { this.emailVerified = emailVerified; }
+
+    public String getPendingEmail() { return pendingEmail; }
+
+    public void setPendingEmail(String pendingEmail) { this.pendingEmail = pendingEmail; }
 
     @Override
     public boolean isEnabled() { return active; }
