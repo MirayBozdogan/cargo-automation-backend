@@ -28,6 +28,7 @@ public class EmailVerificationService {
     // "Tekrar gönder" ile aynı hesaba art arda e-posta gönderilmesini sınırlar.
     static final Duration RESEND_INTERVAL = Duration.ofMinutes(1);
     static final String INVALID_LINK = "Doğrulama bağlantısı geçersiz veya süresi dolmuş. Giriş ekranından yeni bir bağlantı isteyebilirsin.";
+    static final String EMAIL_TAKEN = "Bu e-posta adresi bu arada başka bir hesaba kaydedilmiş. Profilinden farklı bir adres girebilirsin.";
 
     private final UserRepository users;
     private final EmailVerificationTokenRepository tokens;
@@ -55,17 +56,19 @@ public class EmailVerificationService {
     }
 
     // Kayıttan veya e-posta değişikliğinden hemen sonra çağrılır; önceki bağlantılar kapanır.
-    // E-posta gönderilemezse işlem bozulmaz; kullanıcı giriş ekranından yeni bağlantı isteyebilir.
+    // Bekleyen bir değişiklik varsa bağlantı yeni adrese, yoksa hesabın adresine gider.
+    // E-posta gönderilemezse işlem bozulmaz; kullanıcı yeni bağlantı isteyebilir.
     @Transactional
     public void sendVerification(User user) {
+        String address = user.getPendingEmail() != null ? user.getPendingEmail() : user.getEmail();
         Instant now = clock.instant();
         tokens.expireUnusedForUser(user.getId(), now);
         String token = OneTimeToken.generate();
-        tokens.save(new EmailVerificationToken(user, user.getEmail(), OneTimeToken.hash(token), now, now.plus(TOKEN_LIFETIME)));
+        tokens.save(new EmailVerificationToken(user, address, OneTimeToken.hash(token), now, now.plus(TOKEN_LIFETIME)));
 
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(mailFrom);
-        message.setTo(user.getEmail());
+        message.setTo(address);
         message.setSubject("Kargo Otomasyonu e-posta doğrulama");
         message.setText("Merhaba " + user.getName() + ",\n\n"
                 + "E-posta adresini doğrulamak için aşağıdaki bağlantıyı aç. Bağlantı "
@@ -106,8 +109,24 @@ public class EmailVerificationService {
         }
 
         User user = users.findById(userId).orElseThrow(() -> new IllegalArgumentException(INVALID_LINK));
-        // Bağlantı gönderildikten sonra adres değiştiyse eski adrese giden bağlantı yeni adresi doğrulayamaz.
-        if (!user.isEnabled() || !sentTo.equalsIgnoreCase(user.getEmail())) {
+        if (!user.isEnabled()) {
+            throw new IllegalArgumentException(INVALID_LINK);
+        }
+        if (user.getPendingEmail() != null && sentTo.equalsIgnoreCase(user.getPendingEmail())) {
+            // Bekleyen adres bu arada başka bir hesaba kaydedildiyse taşınamaz; mevcut adres aynen kalır.
+            if (users.existsByEmail(user.getPendingEmail())) {
+                throw new IllegalArgumentException(EMAIL_TAKEN);
+            }
+            user.setEmail(user.getPendingEmail());
+            user.setPendingEmail(null);
+            user.setEmailVerified(true);
+            // Oturum anahtarlarının konusu eski adres; açık oturumlar kapanır, yeni adresle giriş yapılır.
+            user.setTokenVersion(user.getTokenVersion() + 1);
+            users.save(user);
+            return;
+        }
+        // Gönderildikten sonra adres değiştiyse eski bağlantı işe yaramaz.
+        if (!sentTo.equalsIgnoreCase(user.getEmail())) {
             throw new IllegalArgumentException(INVALID_LINK);
         }
         user.setEmailVerified(true);
