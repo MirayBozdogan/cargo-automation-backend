@@ -23,7 +23,7 @@ class RegistrationPasswordTests {
     UserRepository users; MockMvc mvc; BCryptPasswordEncoder encoder; EmailVerificationService verification;
     @BeforeEach void setup() {
         users = mock(UserRepository.class); encoder = new BCryptPasswordEncoder(); verification = mock(EmailVerificationService.class);
-        mvc = MockMvcBuilders.standaloneSetup(new AuthController(new AuthService(users, encoder, mock(JwtService.class), verification), new com.example.staj1.security.AuthCookies(false, "Strict")))
+        mvc = MockMvcBuilders.standaloneSetup(new AuthController(new AuthService(users, encoder, mock(JwtService.class), verification), new com.example.staj1.security.AuthCookies(false, "Strict"), new com.example.staj1.security.AuthRateLimiter()))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
     }
     String body(String password) {
@@ -43,6 +43,12 @@ class RegistrationPasswordTests {
     }
     @Test void seventyTwoAsciiBytesAreAcceptedAndHashed() throws Exception { accepted("a".repeat(72)); }
     @Test void seventyTwoUtf8BytesAreAcceptedAndHashed() throws Exception { accepted("ş".repeat(36)); }
+    @Test void eightCharactersAreTheMinimum() throws Exception {
+        mvc.perform(post("/auth/register").contentType(MediaType.APPLICATION_JSON).content(body("yedi-kr")))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(users, verification);
+        accepted("sekiz-kr");
+    }
     @Test void overLimitAsciiPasswordIsRejectedWithClearMessageBeforeDatabaseAccess() throws Exception {
         mvc.perform(post("/auth/register").contentType(MediaType.APPLICATION_JSON).content(body("a".repeat(73))))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("Şifre UTF-8 biçiminde 72 baytı geçemez."));

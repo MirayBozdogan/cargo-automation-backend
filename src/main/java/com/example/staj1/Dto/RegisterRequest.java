@@ -41,7 +41,7 @@ public class RegisterRequest {
     private String telNo;
 
     @NotBlank(message = "Şifre oluşturmalısınız.")
-    @Size(min = 6, message = "Şifre en az 6 karakter olmalıdır.")
+    @Size(min = 8, message = "Şifre en az 8 karakter olmalıdır.")
     private String password;
 
     public RegisterRequest() {

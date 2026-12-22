@@ -24,12 +24,12 @@ class AuthCookieControllerTests {
     final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
     MockMvc mvc(AuthCookies cookies) {
-        return MockMvcBuilders.standaloneSetup(new AuthController(new AuthService(users, encoder, jwt, mock(com.example.staj1.service.EmailVerificationService.class)), cookies)).build();
+        return MockMvcBuilders.standaloneSetup(new AuthController(new AuthService(users, encoder, jwt, mock(com.example.staj1.service.EmailVerificationService.class)), cookies, new com.example.staj1.security.AuthRateLimiter())).build();
     }
 
     // Hata yanıtının gövdesini görmek için uygulamadaki hata yakalayıcıyla kurulur.
     MockMvc mvcWithErrors() {
-        return MockMvcBuilders.standaloneSetup(new AuthController(new AuthService(users, encoder, jwt, mock(com.example.staj1.service.EmailVerificationService.class)), new AuthCookies(false, "Strict")))
+        return MockMvcBuilders.standaloneSetup(new AuthController(new AuthService(users, encoder, jwt, mock(com.example.staj1.service.EmailVerificationService.class)), new AuthCookies(false, "Strict"), new com.example.staj1.security.AuthRateLimiter()))
                 .setControllerAdvice(new com.example.staj1.exception.GlobalExceptionHandler()).build();
     }
 
@@ -104,6 +104,16 @@ class AuthCookieControllerTests {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\":\"yok@example.test\",\"password\":\"yanlis-sifre-123\"}")));
         verify(jwt, never()).generateToken(any());
+    }
+
+    @Test void unknownAccountStillRunsPasswordHashing() {
+        when(users.findByEmail(any())).thenReturn(Optional.empty());
+        var counting = spy(encoder);
+        AuthService auth = new AuthService(users, counting, jwt, mock(com.example.staj1.service.EmailVerificationService.class));
+        var error = assertThrows(IllegalArgumentException.class, () -> auth.login(new com.example.staj1.Dto.LoginRequest("yok@example.test", "yanlis-sifre-123")));
+        assertEquals("Email veya şifre hatalı.", error.getMessage());
+        // Geçerli bir BCrypt özetiyle karşılaştırılır; geçersiz özet hemen döner ve süre farkı oluştururdu.
+        verify(counting).matches(eq("yanlis-sifre-123"), matches("\\$2a\\$10\\$[./A-Za-z0-9]{53}"));
     }
 
     @Test void logoutExpiresTheCookie() throws Exception {

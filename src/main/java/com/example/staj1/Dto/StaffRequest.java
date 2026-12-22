@@ -38,7 +38,7 @@ public class StaffRequest {
     private String telNo;
 
     @NotBlank(message = "Şifre boş olamaz.")
-    @Size(min = 6, max = 72, message = "Şifre 6-72 karakter arasında olmalıdır.")
+    @Size(min = 8, max = 72, message = "Şifre 8-72 karakter arasında olmalıdır.")
     @JsonDeserialize(using = StrictStringDeserializer.class)
     private String password;
 

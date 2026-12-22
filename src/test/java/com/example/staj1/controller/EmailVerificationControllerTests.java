@@ -16,7 +16,7 @@ class EmailVerificationControllerTests {
 
     @BeforeEach void setup() {
         service = mock(EmailVerificationService.class);
-        mvc = MockMvcBuilders.standaloneSetup(new EmailVerificationController(service))
+        mvc = MockMvcBuilders.standaloneSetup(new EmailVerificationController(service, new com.example.staj1.security.AuthRateLimiter()))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
     }
 

@@ -15,6 +15,9 @@ import org.springframework.stereotype.Service;
 @Transactional
 public class AuthService {
 
+    // Hiçbir hesaba ait değil; rastgele bir değerin BCrypt özeti (güç 10, SecurityConfig ile aynı).
+    static final String NO_ACCOUNT_HASH = "$2a$10$m5FMEB8OG5FXsvBOhBCK4OGuorcUilPoSUadz.9aaJq3R4JDZq0Ee";
+
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
@@ -78,25 +81,18 @@ public class AuthService {
 
     public String login(LoginRequest request) {
 
-        User user = userRepository
-                .findByEmail(request.getEmail())
-                .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "Email veya şifre hatalı."
-                        )
-                );
+        User user = userRepository.findByEmail(request.getEmail()).orElse(null);
+        // Hesap yoksa da aynı süren bir karşılaştırma yapılır; yanıt süresinden hesabın varlığı anlaşılmaz.
+        String hash = user == null || user.getPassword() == null ? NO_ACCOUNT_HASH : user.getPassword();
+        boolean passwordMatches = passwordEncoder.matches(request.getPassword(), hash);
 
-        if (!user.isEnabled()) {
-            throw new IllegalArgumentException("Bu hesap pasif. Giriş yapamazsınız.");
+        if (user == null || user.getPassword() == null || !passwordMatches) {
+            throw new IllegalArgumentException("Email veya şifre hatalı.");
         }
 
-        if (!passwordEncoder.matches(
-                request.getPassword(),
-                user.getPassword())) {
-
-            throw new IllegalArgumentException(
-                    "Email veya şifre hatalı."
-            );
+        // Yalnız şifreyi bilen kişi hesabın pasif olduğunu öğrenir.
+        if (!user.isEnabled()) {
+            throw new IllegalArgumentException("Bu hesap pasif. Giriş yapamazsınız.");
         }
 
         // Şifre doğrulandıktan sonra kontrol edilir; yanlış şifreyle hesabın doğrulanma durumu öğrenilemez.

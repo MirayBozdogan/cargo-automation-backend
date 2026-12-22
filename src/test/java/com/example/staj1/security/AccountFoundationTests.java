@@ -35,12 +35,15 @@ class AccountFoundationTests {
         }
         assertThrows(IllegalArgumentException.class, () -> user.setRole("UNKNOWN"));
     }
-    @Test void inactiveAccountCannotLogin() {
-        User user = new User(); user.setActive(false);
+    @Test void inactiveAccountCannotLoginAndOnlyRightPasswordRevealsIt() {
+        User user = new User(); user.setActive(false); user.setPassword("encoded");
         when(users.findByEmail(email)).thenReturn(Optional.of(user));
         LoginRequest request = new LoginRequest(); request.setEmail(email); request.setPassword(password);
-        assertThrows(IllegalArgumentException.class, () -> new AuthService(users, encoder, jwt, mock(com.example.staj1.service.EmailVerificationService.class)).login(request));
-        verifyNoInteractions(encoder, jwt);
+        AuthService auth = new AuthService(users, encoder, jwt, mock(com.example.staj1.service.EmailVerificationService.class));
+        assertEquals("Email veya şifre hatalı.", assertThrows(IllegalArgumentException.class, () -> auth.login(request)).getMessage());
+        when(encoder.matches(password, "encoded")).thenReturn(true);
+        assertEquals("Bu hesap pasif. Giriş yapamazsınız.", assertThrows(IllegalArgumentException.class, () -> auth.login(request)).getMessage());
+        verifyNoInteractions(jwt);
     }
     @Test void inactiveAccountCannotUseExistingToken() throws Exception {
         User user = new User(); user.setActive(false);

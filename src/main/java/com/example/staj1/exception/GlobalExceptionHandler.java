@@ -1,6 +1,8 @@
 package com.example.staj1.exception;
 
 import jakarta.persistence.EntityNotFoundException;
+import com.example.staj1.security.AuthRateLimiter.TooManyAttemptsException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -72,6 +74,15 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.FORBIDDEN)
                 .body(Map.of("message", ex.getMessage(), "code", "EMAIL_NOT_VERIFIED"));
+    }
+    @ExceptionHandler(TooManyAttemptsException.class)
+    public ResponseEntity<Map<String, String>> handleTooManyAttempts(
+            TooManyAttemptsException ex) {
+
+        return ResponseEntity
+                .status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getRetryAfterSeconds()))
+                .body(Map.of("message", ex.getMessage(), "code", "TOO_MANY_ATTEMPTS"));
     }
     public static class DuplicateResourceException extends RuntimeException {
 

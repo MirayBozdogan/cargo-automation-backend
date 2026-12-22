@@ -16,7 +16,7 @@ class PasswordResetControllerTests {
 
     @BeforeEach void setup() {
         service = mock(PasswordResetService.class);
-        mvc = MockMvcBuilders.standaloneSetup(new PasswordResetController(service))
+        mvc = MockMvcBuilders.standaloneSetup(new PasswordResetController(service, new com.example.staj1.security.AuthRateLimiter()))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
     }
 
