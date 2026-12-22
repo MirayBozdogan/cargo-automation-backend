@@ -30,6 +30,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.UUID;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 
 @Service
 public class ShipmentService {
@@ -214,7 +215,7 @@ public class ShipmentService {
 
         Shipment shipment = new Shipment();
         shipment.setStatus(ShipmentStatus.CREATED);
-        shipment.setCreatedAt(Instant.now());
+        shipment.setCreatedAt(Instant.now().truncatedTo(ChronoUnit.MICROS));
 
         shipment.setWidth(shipmentRequest.getWidth());
         shipment.setLength(shipmentRequest.getLength());
@@ -388,7 +389,7 @@ public class ShipmentService {
         userRepository.findActiveCourierById(shipment.getCourier().getId())
                 .orElseThrow(() -> new ShipmentStateException("Atanan kurye aktif bir personel olmalıdır."));
         shipment.setStatus(ShipmentStatus.DELIVERED);
-        shipment.setDeliveredAt(Instant.now());
+        shipment.setDeliveredAt(Instant.now().truncatedTo(ChronoUnit.MICROS));
         return toOperationDetail(shipmentRepository.save(shipment));
     }
 

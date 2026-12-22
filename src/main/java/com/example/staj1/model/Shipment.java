@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 
 
 @Entity
@@ -71,7 +72,8 @@ public class Shipment {
     @PrePersist
     void initializeLifecycle() {
         if (status == null) status = ShipmentStatus.CREATED;
-        if (createdAt == null) createdAt = Instant.now();
+        // PostgreSQL mikrosaniye saklar; Linux'ta saat daha hassastır. Kaydedilen ve dönen değer aynı kalsın diye kırpılır.
+        if (createdAt == null) createdAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
     }
 
     public ShipmentStatus getStatus() { return status; }

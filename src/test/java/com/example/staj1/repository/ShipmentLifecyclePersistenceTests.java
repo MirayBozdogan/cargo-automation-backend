@@ -24,7 +24,7 @@ class ShipmentLifecyclePersistenceTests {
         return shipments.saveAndFlush(shipment);
     }
     @Test void persistenceSetsServerTimeAndStoresReadableStatus() {
-        Instant before = Instant.now();
+        Instant before = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
         Shipment shipment = saveNew();
         assertEquals(ShipmentStatus.CREATED, shipment.getStatus());
         assertNotNull(shipment.getCreatedAt());
