@@ -1,5 +1,6 @@
 package com.example.staj1.security;
 
+import com.example.staj1.model.User;
 import com.example.staj1.repository.UserRepository;
 import com.example.staj1.service.JwtService;
 import jakarta.servlet.FilterChain;
@@ -8,7 +9,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
@@ -59,15 +59,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         try {
-            String email = jwtService.extractUsername(jwt);
-            if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                UserDetails userDetails = userRepository.findByEmail(email).orElse(null);
-                if (userDetails == null || !userDetails.isEnabled() || !jwtService.isTokenValid(jwt, userDetails)) {
+            Integer userId = jwtService.extractUserId(jwt);
+            if (SecurityContextHolder.getContext().getAuthentication() == null) {
+                User user = userRepository.findById(userId).orElse(null);
+                if (user == null || !user.isEnabled() || !jwtService.isTokenValid(jwt, user)) {
                     rejectToken(response);
                     return;
                 }
                 UsernamePasswordAuthenticationToken authentication =
-                        new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
+                        new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
                 authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                 SecurityContextHolder.getContext().setAuthentication(authentication);
             }

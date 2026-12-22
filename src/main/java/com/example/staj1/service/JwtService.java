@@ -7,7 +7,6 @@ import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
 import java.security.Key;
@@ -22,11 +21,11 @@ public class JwtService {
     private static final long EXPIRATION_TIME = 1000 * 60 * 60 * 24; // 24 saat
     static final String TOKEN_VERSION_CLAIM = "ver";
 
-    // JWT oluşturur
-    public String generateToken(UserDetails userDetails) {
+    // JWT oluşturur. Konu (sub) e-posta değil kullanıcı id'sidir: e-posta el değiştirebilir, id değişmez.
+    public String generateToken(User user) {
         return Jwts.builder()
-                .setSubject(userDetails.getUsername())
-                .claim(TOKEN_VERSION_CLAIM, tokenVersion(userDetails))
+                .setSubject(String.valueOf(user.getId()))
+                .claim(TOKEN_VERSION_CLAIM, user.getTokenVersion())
                 .setIssuedAt(new Date())
                 .setExpiration(new Date(System.currentTimeMillis() + EXPIRATION_TIME))
                 .signWith(getSignInKey(), SignatureAlgorithm.HS256)
@@ -34,23 +33,19 @@ public class JwtService {
     }
 
 
-    public String extractUsername(String token) {
-        return getAllClaims(token).getSubject();
+    // Konusu sayı olmayan anahtar (e-posta taşıyan eski sürüm dahil) IllegalArgumentException ile reddedilir.
+    public Integer extractUserId(String token) {
+        return Integer.valueOf(getAllClaims(token).getSubject());
     }
 
 
-    public boolean isTokenValid(String token, UserDetails userDetails) {
+    public boolean isTokenValid(String token, User user) {
         Claims claims = getAllClaims(token);
-        // Sayı taşımayan eski anahtarlar 0 kabul edilir; hesap şifresini değiştirene kadar geçerli kalırlar.
         Number version = claims.get(TOKEN_VERSION_CLAIM, Number.class);
 
-        return claims.getSubject().equals(userDetails.getUsername())
-                && (version == null ? 0 : version.intValue()) == tokenVersion(userDetails)
+        return claims.getSubject().equals(String.valueOf(user.getId()))
+                && version != null && version.intValue() == user.getTokenVersion()
                 && !claims.getExpiration().before(new Date());
-    }
-
-    private static int tokenVersion(UserDetails userDetails) {
-        return userDetails instanceof User user ? user.getTokenVersion() : 0;
     }
 
     // Token içindeki bilgileri alır

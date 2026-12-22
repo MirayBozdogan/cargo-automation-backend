@@ -35,6 +35,7 @@ class LogoutAllControllerTests {
         org.springframework.test.util.ReflectionTestUtils.setField(jwt, "secretKey", "Y2FyZ28tdGVzdHMtb25seS1rZXktMzItYnl0ZXMtbG9uZw==");
         user.setId(5); user.setEmail(EMAIL); user.setRole("USER"); user.setActive(true);
         when(users.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+        when(users.findById(5)).thenReturn(Optional.of(user));
         mvc = MockMvcBuilders.standaloneSetup(new AccountController(
                         new AuthService(users, mock(PasswordEncoder.class), jwt, mock(EmailVerificationService.class)),
                         new AuthCookies(false, "Strict")))

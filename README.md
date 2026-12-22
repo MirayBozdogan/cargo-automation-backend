@@ -152,7 +152,7 @@ Price calculation uses `width × length × height / 3000`, rounded to two decima
 
 ## Main API routes
 
-`POST /auth/login` sets the JWT in an `HttpOnly` cookie named `cargo_session` (`SameSite=Strict`, 24 hours) and does not return the token in the response body, so browser JavaScript cannot read it. `POST /auth/logout` expires the cookie. An `Authorization: Bearer <token>` header is still accepted for API tools. Accounts and roles are rechecked from the database on each request; deactivation rejects an existing token too. Logout is stateless: a token copied before logout stays valid until it expires; `POST /users/me/logout-all` ends all of them. Changing the password raises the account's token version (`users.token_version`, carried in the token as `ver`), so every token issued before the change is rejected.
+`POST /auth/login` sets the JWT in an `HttpOnly` cookie named `cargo_session` (`SameSite=Strict`, 24 hours) and does not return the token in the response body, so browser JavaScript cannot read it. `POST /auth/logout` expires the cookie. An `Authorization: Bearer <token>` header is still accepted for API tools. Accounts and roles are rechecked from the database on each request; deactivation rejects an existing token too. Logout is stateless: a token copied before logout stays valid until it expires; `POST /users/me/logout-all` ends all of them. Changing the password raises the account's token version (`users.token_version`, carried in the token as `ver`), so every token issued before the change is rejected. The token subject is the user id, not the email, so a token never follows an address that moves to another account.
 
 | Method | Route | Access / purpose |
 | --- | --- | --- |

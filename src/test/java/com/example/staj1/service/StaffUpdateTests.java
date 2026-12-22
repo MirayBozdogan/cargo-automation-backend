@@ -78,8 +78,8 @@ class StaffUpdateTests {
     }
     @Test void deactivationImmediatelyRejectsExistingToken() throws Exception {
         service.setActive(42, false); SecurityContextHolder.clearContext();
-        JwtService jwt = mock(JwtService.class); when(jwt.extractUsername("existing-token")).thenReturn(staff.getEmail());
-        when(users.findByEmail(staff.getEmail())).thenReturn(Optional.of(staff));
+        JwtService jwt = mock(JwtService.class); when(jwt.extractUserId("existing-token")).thenReturn(42);
+        when(users.findById(42)).thenReturn(Optional.of(staff));
         MockHttpServletRequest request = new MockHttpServletRequest(); request.addHeader("Authorization", "Bearer existing-token");
         MockHttpServletResponse response = new MockHttpServletResponse(); FilterChain chain = mock(FilterChain.class);
         new JwtAuthenticationFilter(jwt, users, new com.example.staj1.security.AuthCookies(false, "Strict")).doFilter(request,response,chain);

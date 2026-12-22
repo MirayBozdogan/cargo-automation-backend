@@ -31,10 +31,11 @@ class EndpointRoleTests {
         context.register(TestConfig.class); context.refresh();
         security = new FilterChainProxy(context.getBean(SecurityFilterChain.class));
         UserRepository users = context.getBean(UserRepository.class); JwtService jwt = context.getBean(JwtService.class);
+        int id = 0;
         for (String role : new String[]{"USER", "STAFF", "ADMIN"}) {
-            User user = new User(); user.setRole(role); user.setEmail(role + "@example.test");
-            when(jwt.extractUsername(role)).thenReturn(user.getEmail());
-            when(users.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
+            User user = new User(); user.setId(++id); user.setRole(role); user.setEmail(role + "@example.test");
+            when(jwt.extractUserId(role)).thenReturn(id);
+            when(users.findById(id)).thenReturn(Optional.of(user));
             when(jwt.isTokenValid(role, user)).thenReturn(true);
         }
     }
@@ -59,14 +60,14 @@ class EndpointRoleTests {
         assertEquals(204, cookieRequest("GET", "/reports/shipments", "ADMIN").getStatus());
     }
     @Test void invalidSessionCookieIsRejectedAndCleared() throws Exception {
-        when(context.getBean(JwtService.class).extractUsername("broken")).thenThrow(new io.jsonwebtoken.MalformedJwtException("bad"));
+        when(context.getBean(JwtService.class).extractUserId("broken")).thenThrow(new io.jsonwebtoken.MalformedJwtException("bad"));
         MockHttpServletResponse response = cookieRequest("GET", "/users/me", "broken");
         assertEquals(401, response.getStatus());
         assertTrue(response.getHeader("Set-Cookie").startsWith(AuthCookies.NAME + "=;"));
         assertTrue(response.getHeader("Set-Cookie").contains("Max-Age=0"));
     }
     @Test void staleCookieDoesNotBlockLoginRegisterOrLogout() throws Exception {
-        when(context.getBean(JwtService.class).extractUsername("broken")).thenThrow(new io.jsonwebtoken.MalformedJwtException("bad"));
+        when(context.getBean(JwtService.class).extractUserId("broken")).thenThrow(new io.jsonwebtoken.MalformedJwtException("bad"));
         for (String path : new String[]{"/auth/login", "/auth/register", "/auth/logout"})
             assertEquals(204, cookieRequest("POST", path, "broken").getStatus());
     }
@@ -89,7 +90,7 @@ class EndpointRoleTests {
         for (String role : new String[]{"USER", "STAFF", "ADMIN"}) assertEquals(204, request("GET", "/users/me", role));
     }
     @Test void passwordResetRoutesArePublicEvenWithStaleCookie() throws Exception {
-        when(context.getBean(JwtService.class).extractUsername("broken")).thenThrow(new io.jsonwebtoken.MalformedJwtException("bad"));
+        when(context.getBean(JwtService.class).extractUserId("broken")).thenThrow(new io.jsonwebtoken.MalformedJwtException("bad"));
         for (String path : new String[]{"/auth/forgot-password", "/auth/reset-password"}) {
             assertEquals(204, request("POST", path, null));
             assertEquals(204, cookieRequest("POST", path, "broken").getStatus());

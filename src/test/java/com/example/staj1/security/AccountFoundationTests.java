@@ -44,8 +44,8 @@ class AccountFoundationTests {
     }
     @Test void inactiveAccountCannotUseExistingToken() throws Exception {
         User user = new User(); user.setActive(false);
-        when(jwt.extractUsername("test-token")).thenReturn(email);
-        when(users.findByEmail(email)).thenReturn(Optional.of(user));
+        when(jwt.extractUserId("test-token")).thenReturn(5);
+        when(users.findById(5)).thenReturn(Optional.of(user));
         MockHttpServletRequest request = new MockHttpServletRequest(); request.addHeader("Authorization", "Bearer test-token");
         MockHttpServletResponse response = new MockHttpServletResponse(); FilterChain chain = mock(FilterChain.class);
         new JwtAuthenticationFilter(jwt, users, new AuthCookies(false, "Strict")).doFilter(request, response, chain);

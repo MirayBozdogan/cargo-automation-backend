@@ -17,7 +17,7 @@ class JwtServiceTests {
 
     @BeforeEach void setup() {
         jwt = new JwtService(); ReflectionTestUtils.setField(jwt, "secretKey", SECRET);
-        user = new User(); user.setEmail("musteri@example.test"); user.setRole("USER");
+        user = new User(); user.setId(7); user.setEmail("musteri@example.test"); user.setRole("USER");
     }
 
     @Test void tokenIsValidForCurrentVersion() {
@@ -32,19 +32,22 @@ class JwtServiceTests {
         assertTrue(jwt.isTokenValid(jwt.generateToken(user), user));
     }
 
-    @Test void tokenWithoutVersionClaimCountsAsVersionZero() {
-        // Bu sürümden önce verilmiş anahtarlar "ver" alanı taşımaz.
-        String legacy = Jwts.builder().setSubject(user.getEmail()).setIssuedAt(new Date())
+    @Test void tokenWithoutVersionClaimIsRejected() {
+        String unversioned = Jwts.builder().setSubject("7").setIssuedAt(new Date())
                 .setExpiration(new Date(System.currentTimeMillis() + 60_000))
                 .signWith(Keys.hmacShaKeyFor(Decoders.BASE64.decode(SECRET)), SignatureAlgorithm.HS256).compact();
-        assertTrue(jwt.isTokenValid(legacy, user));
-        user.setTokenVersion(1);
-        assertFalse(jwt.isTokenValid(legacy, user));
+        assertFalse(jwt.isTokenValid(unversioned, user));
     }
 
-    @Test void tokenForAnotherEmailIsRejected() {
+    @Test void tokenCarriesUserIdInsteadOfEmail() {
         String token = jwt.generateToken(user);
-        User other = new User(); other.setEmail("baska@example.test"); other.setRole("USER");
+        assertEquals(7, jwt.extractUserId(token));
+        assertFalse(new String(Base64.getUrlDecoder().decode(token.split("\\.")[1])).contains("example.test"));
+    }
+
+    @Test void tokenForAnotherAccountIsRejectedEvenWithSameEmail() {
+        String token = jwt.generateToken(user);
+        User other = new User(); other.setId(8); other.setEmail(user.getEmail()); other.setRole("USER");
         assertFalse(jwt.isTokenValid(token, other));
     }
 }
