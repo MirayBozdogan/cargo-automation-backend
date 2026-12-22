@@ -2,13 +2,11 @@ package com.example.staj1.repository;
 
 import com.example.staj1.model.*;
 import com.example.staj1.service.ShipmentService;
-import jakarta.persistence.EntityNotFoundException;
 import java.util.*;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.domain.*;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.transaction.annotation.Transactional;
@@ -47,16 +45,9 @@ class ShipmentCustomerReadTests {
         assertEquals(current.getId(),page1.getContent().getFirst().getSender().getId());
         assertNull(page1.getContent().getFirst().getReceiver());
     }
-    @Test void senderAndReceiverCanReadOwnShipmentByIdOrBarcode() {
-        for (Shipment shipment : new Shipment[]{outgoing,incoming}) {
-            assertEquals(shipment.getId(),service.getById(shipment.getId()).getId());
-            assertEquals(shipment.getId(),service.getByBarcode(shipment.getBarcode()).getId());
-        }
-    }
-    @Test void dtoCleanupDoesNotBroadenOwnershipOrIncludeDeletedShipments() {
-        assertThrows(AccessDeniedException.class,()->service.getById(foreign.getId()));
-        assertThrows(AccessDeniedException.class,()->service.getByBarcode(foreign.getBarcode()));
-        assertThrows(EntityNotFoundException.class,()->service.getById(deleted.getId()));
-        assertThrows(EntityNotFoundException.class,()->service.getByBarcode(deleted.getBarcode()));
+    @Test void listExcludesForeignAndDeletedShipments() {
+        var ids=service.getAll(PageRequest.of(0,10)).map(row->row.getId()).getContent();
+        assertEquals(Set.of(outgoing.getId(),incoming.getId()),Set.copyOf(ids));
+        assertFalse(ids.contains(foreign.getId())); assertFalse(ids.contains(deleted.getId()));
     }
 }

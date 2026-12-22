@@ -38,7 +38,7 @@ class CustomerControllerTests {
                 .andExpect(jsonPath("$.content[0].tc").doesNotExist());
     }
     @Test void invalidFilterGetsControlledBadRequest() throws Exception {
-        when(service.searchCustomers(anyMap(),any())).thenThrow(new IllegalArgumentException("Desteklenmeyen müşteri arama alanı."));
+        when(service.searchCustomers(anyMap(),any())).thenThrow(new com.example.staj1.exception.InvalidRequestException("Desteklenmeyen müşteri arama alanı."));
         mvc.perform(get("/users").param("password","x")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").exists());
     }
     @Test void selectedCustomerDetailDoesNotExposeSecrets() throws Exception {

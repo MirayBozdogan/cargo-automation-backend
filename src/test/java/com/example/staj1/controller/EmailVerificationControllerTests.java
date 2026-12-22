@@ -27,7 +27,7 @@ class EmailVerificationControllerTests {
     }
 
     @Test void invalidLinkMessageIsReturned() throws Exception {
-        doThrow(new IllegalArgumentException("geçersiz")).when(service).verify(any());
+        doThrow(new com.example.staj1.exception.InvalidRequestException("geçersiz")).when(service).verify(any());
         mvc.perform(post("/auth/verify-email").contentType(MediaType.APPLICATION_JSON).content("{\"token\":\"x\"}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("geçersiz"));
     }

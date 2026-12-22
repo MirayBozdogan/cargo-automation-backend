@@ -1,5 +1,6 @@
 package com.example.staj1.service;
 
+import com.example.staj1.exception.InvalidRequestException;
 import com.example.staj1.model.*;
 import com.example.staj1.Dto.AddressRequest;
 import com.example.staj1.repository.AddressRepository;
@@ -72,7 +73,7 @@ public class AddressService {
 
         City city = cityRepository.findById(addressRequest.getCityId())
                 .orElseThrow(() ->
-                        new IllegalArgumentException(
+                        new InvalidRequestException(
                                 "Şehir bulunamadı."
                         )
                 );
@@ -81,13 +82,13 @@ public class AddressService {
                 districtRepository.findById(
                         addressRequest.getDistrictId()
                 ).orElseThrow(() ->
-                        new IllegalArgumentException(
+                        new InvalidRequestException(
                                 "İlçe bulunamadı."
                         )
                 );
 
         if (!district.getCity().getId().equals(city.getId())) {
-            throw new IllegalArgumentException(
+            throw new InvalidRequestException(
                     "Seçilen ilçe, seçilen şehre ait değil."
             );
         }
@@ -108,103 +109,6 @@ public class AddressService {
         address.setUser(user);
 
         return addressRepository.save(address);
-    }
-
-    public Address update(
-            Integer userId,
-            Integer id,
-            AddressRequest addressRequest) {
-
-        User currentUser = getCurrentUser();
-
-        if (!currentUser.getId().equals(userId)) {
-            throw new AccessDeniedException(
-                    "Bu kullanıcının adresini güncelleyemezsiniz."
-            );
-        }
-
-        User user = userRepository.findById(userId)
-                .orElseThrow(() ->
-                        new EntityNotFoundException(
-                                "Kullanıcı bulunamadı."
-                        )
-                );
-
-        Address address = addressRepository.findById(id)
-                .orElseThrow(() ->
-                        new EntityNotFoundException(
-                                "Adres bulunamadı."
-                        )
-                );
-
-        if (!address.getUser().getId().equals(userId)) {
-            throw new IllegalArgumentException(
-                    "Bu adres bu kullanıcıya ait değil."
-            );
-        }
-
-        City city = cityRepository.findById(
-                addressRequest.getCityId()
-        ).orElseThrow(() ->
-                new EntityNotFoundException(
-                        "Şehir bulunamadı."
-                )
-        );
-
-        District district = districtRepository.findById(
-                addressRequest.getDistrictId()
-        ).orElseThrow(() ->
-                new EntityNotFoundException(
-                        "İlçe bulunamadı."
-                )
-        );
-
-        if (!district.getCity().getId().equals(city.getId())) {
-            throw new IllegalArgumentException(
-                    "Seçilen ilçe, seçilen şehre ait değil."
-            );
-        }
-
-        address.setCity(city);
-        address.setDistrict(district);
-        address.setNeighborhood(
-                addressRequest.getNeighborhood()
-        );
-        address.setBuildingNo(
-                addressRequest.getBuildingNo()
-        );
-        address.setApartmentNo(
-                addressRequest.getApartmentNo()
-        );
-        address.setUser(user);
-
-        return addressRepository.save(address);
-    }
-
-    public void delete(Integer userId, Integer id) {
-
-        User currentUser = getCurrentUser();
-
-        if (!currentUser.getId().equals(userId)) {
-            throw new AccessDeniedException(
-                    "Bu kullanıcının adresini silemezsiniz."
-            );
-        }
-
-        Address address = addressRepository.findById(id)
-                .orElseThrow(() ->
-                        new EntityNotFoundException(
-                                "Adres bulunamadı."
-                        )
-                );
-
-        if (!address.getUser().getId().equals(userId)) {
-            throw new IllegalArgumentException(
-                    "Bu adres bu kullanıcıya ait değil."
-            );
-        }
-
-        addressRepository.delete(address);
     }
 
     private User getCurrentUser() {

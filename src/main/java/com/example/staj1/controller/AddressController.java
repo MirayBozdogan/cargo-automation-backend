@@ -4,7 +4,6 @@ import com.example.staj1.Dto.AddressRequest;
 import com.example.staj1.model.Address;
 import com.example.staj1.service.AddressService;
 import jakarta.validation.Valid;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -29,23 +28,4 @@ public class AddressController {
             @Valid @RequestBody AddressRequest addressRequest) {
         return addressService.create(addressRequest, user_id);
     }
-
-    @PutMapping("/{user_id}/address/{id}")
-    public Address update(@PathVariable Integer user_id,
-                          @PathVariable Integer id,
-                          @Valid @RequestBody AddressRequest addressRequest) {
-        return addressService.update(user_id, id, addressRequest);
-    }
-
-    @DeleteMapping("/{user_id}/address/{id}")
-    public ResponseEntity<Void> delete(
-            @PathVariable Integer user_id,
-            @PathVariable Integer id) {
-
-        addressService.delete(user_id, id);
-
-        return ResponseEntity.noContent().build();
-    }
-
-
 }

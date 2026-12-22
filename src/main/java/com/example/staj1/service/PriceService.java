@@ -1,5 +1,6 @@
 package com.example.staj1.service;
 
+import com.example.staj1.exception.InvalidRequestException;
 import com.example.staj1.Dto.PriceRequest;
 import com.example.staj1.exception.PriceRangeConflictException;
 import com.example.staj1.model.Price;
@@ -24,7 +25,7 @@ public class PriceService {
         if (request.getMinDesi() == null || request.getMaxDesi() == null || request.getPrice() == null
                 || request.getMinDesi().signum() < 0 || request.getPrice().signum() <= 0
                 || request.getMinDesi().compareTo(request.getMaxDesi()) >= 0) {
-            throw new IllegalArgumentException("Alt sınır 0 veya daha büyük, üst sınır alt sınırdan büyük ve ücret pozitif olmalıdır.");
+            throw new InvalidRequestException("Alt sınır 0 veya daha büyük, üst sınır alt sınırdan büyük ve ücret pozitif olmalıdır.");
         }
         // Tarife sayısı azdır. Kontrol ve ekleme boyunca yazmaları sıraya alır;
         // iki eşzamanlı istek boş tabloda bile çakışan aralık ekleyemez. Okumalar devam eder.

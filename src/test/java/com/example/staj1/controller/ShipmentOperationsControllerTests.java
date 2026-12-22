@@ -43,7 +43,7 @@ class ShipmentOperationsControllerTests {
     @Test void invalidStatusAndInvalidPaginationReturnBadRequest() throws Exception {
         mvc.perform(get("/shipment/operations").param("status","UNKNOWN")).andExpect(status().isBadRequest());
         verifyNoInteractions(service);
-        when(service.getOperations(null,-1,10)).thenThrow(new IllegalArgumentException("Geçersiz sayfa."));
+        when(service.getOperations(null,-1,10)).thenThrow(new com.example.staj1.exception.InvalidRequestException("Geçersiz sayfa."));
         mvc.perform(get("/shipment/operations").param("page","-1")).andExpect(status().isBadRequest());
     }
 }

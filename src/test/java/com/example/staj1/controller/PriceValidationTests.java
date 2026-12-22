@@ -41,7 +41,7 @@ class PriceValidationTests {
         mvc.perform(post("/price").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"minDesi\":0,\"maxDesi\":1,\"price\":60}"))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.message").value("Tarife çakışıyor."));
-        when(service.create(any(PriceRequest.class))).thenThrow(new IllegalArgumentException("Geçersiz aralık."));
+        when(service.create(any(PriceRequest.class))).thenThrow(new com.example.staj1.exception.InvalidRequestException("Geçersiz aralık."));
         mvc.perform(post("/price").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"minDesi\":2,\"maxDesi\":1,\"price\":60}"))
                 .andExpect(status().isBadRequest());

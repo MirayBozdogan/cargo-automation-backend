@@ -1,5 +1,6 @@
 package com.example.staj1.service;
 
+import com.example.staj1.exception.InvalidRequestException;
 import com.example.staj1.Dto.DistrictRequest;
 import com.example.staj1.exception.GlobalExceptionHandler;
 import com.example.staj1.model.City;
@@ -103,7 +104,7 @@ public class DistrictService {
                         new EntityNotFoundException("İlçe bulunamadı."));
 
         if (addressRepository.existsByDistrictId(id)) {
-            throw new IllegalArgumentException(
+            throw new InvalidRequestException(
                     "Bu ilçe adres kayıtlarında kullanıldığı için silinemez."
             );
         }

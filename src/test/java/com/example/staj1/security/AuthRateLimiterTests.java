@@ -83,7 +83,7 @@ class AuthRateLimiterTests {
 
     @Test void loginEndpointAnswers429WithoutCheckingThePassword() throws Exception {
         AuthService auth = mock(AuthService.class);
-        when(auth.login(any(LoginRequest.class))).thenThrow(new IllegalArgumentException("Email veya şifre hatalı."));
+        when(auth.login(any(LoginRequest.class))).thenThrow(new com.example.staj1.exception.InvalidRequestException("Email veya şifre hatalı."));
         MockMvc mvc = MockMvcBuilders.standaloneSetup(new AuthController(auth, new AuthCookies(false, "Strict"), limiter))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
         // Harf farkıyla yazmak yeni bir sayaç açmaz.

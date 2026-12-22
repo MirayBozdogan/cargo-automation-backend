@@ -1,6 +1,5 @@
 package com.example.staj1.repository;
 
-import com.example.staj1.Dto.ShipmentRequest;
 import com.example.staj1.exception.ShipmentStateException;
 import com.example.staj1.model.*;
 import com.example.staj1.service.ShipmentService;
@@ -53,10 +52,9 @@ class ShipmentOperationPersistenceTests {
         shipment.setDeleted(true); shipments.saveAndFlush(shipment); entityManager.clear();
         assertTrue(shipments.findByIdForUpdate(shipment.getId()).isEmpty());
     }
-    @Test void acceptedShipmentCannotBeChangedOrDeletedByOwner() {
+    @Test void acceptedShipmentCannotBeDeletedByOwner() {
         Integer id = shipment.getId(); service.accept(id); entityManager.flush(); entityManager.clear();
         login(customer);
-        assertThrows(ShipmentStateException.class, () -> service.update(id, new ShipmentRequest()));
         // A failed transactional call marks the transaction rollback-only; inspect the entity without committing.
         assertThrows(ShipmentStateException.class, () -> service.delete(id));
         Shipment stored = shipments.findById(id).orElseThrow();

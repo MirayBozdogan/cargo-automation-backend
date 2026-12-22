@@ -68,6 +68,5 @@ class ShipmentFullLifecycleTests {
         login(customer); var tracking = service.track(barcode.toLowerCase(Locale.ROOT));
         assertEquals(ShipmentStatus.DELIVERED, tracking.status()); assertEquals(delivered.deliveredAt(), tracking.deliveredAt());
         assertThrows(ShipmentStateException.class, () -> service.delete(id));
-        assertThrows(ShipmentStateException.class, () -> service.update(id, request));
     }
 }

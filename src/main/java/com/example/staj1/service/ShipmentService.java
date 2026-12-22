@@ -1,5 +1,6 @@
 package com.example.staj1.service;
 
+import com.example.staj1.exception.InvalidRequestException;
 import com.example.staj1.exception.ShipmentStateException;
 import com.example.staj1.Dto.CalculatePriceResponse;
 import com.example.staj1.Dto.ShipmentRequest;
@@ -54,7 +55,7 @@ public class ShipmentService {
     public Page<CourierResponse> listCouriers(int page, int size) {
         requireOperator();
         if (page < 0 || size < 1 || size > 50) {
-            throw new IllegalArgumentException("Sayfa sıfırdan küçük olamaz; sayfa boyutu 1–50 arasında olmalıdır.");
+            throw new InvalidRequestException("Sayfa sıfırdan küçük olamaz; sayfa boyutu 1–50 arasında olmalıdır.");
         }
         return userRepository.findByRoleAndActiveTrue(UserRole.STAFF.name(),
                 PageRequest.of(page, size, Sort.by("name", "surname", "id"))).map(this::courierResponse);
@@ -66,7 +67,7 @@ public class ShipmentService {
         if (!currentUser.isActive()) throw new AccessDeniedException("Hesabınız aktif değil.");
         String normalized = barcode == null ? "" : barcode.trim().toUpperCase(Locale.ROOT);
         if (!normalized.matches("[A-Z0-9]{12}")) {
-            throw new IllegalArgumentException("Barkod 12 harf veya rakamdan oluşmalıdır.");
+            throw new InvalidRequestException("Barkod 12 harf veya rakamdan oluşmalıdır.");
         }
         Shipment shipment = shipmentRepository.findTrackingShipment(normalized, currentUser.getId())
                 .orElseThrow(() -> new EntityNotFoundException("Bu barkoda ait erişebileceğiniz gönderi bulunamadı."));
@@ -78,7 +79,7 @@ public class ShipmentService {
     public Page<ShipmentSummaryResponse> getOperations(ShipmentStatus status, int page, int size) {
         requireOperator();
         if (page < 0 || size < 1 || size > 100) {
-            throw new IllegalArgumentException("Sayfa sıfırdan küçük olamaz; sayfa boyutu 1–100 arasında olmalıdır.");
+            throw new InvalidRequestException("Sayfa sıfırdan küçük olamaz; sayfa boyutu 1–100 arasında olmalıdır.");
         }
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id"));
         Page<Shipment> shipments = status == null
@@ -94,7 +95,7 @@ public class ShipmentService {
     @Transactional(readOnly = true)
     public ShipmentOperationDetailResponse getOperationDetail(Integer id) {
         requireOperator();
-        if (id == null || id < 1) throw new IllegalArgumentException("Geçersiz gönderi numarası.");
+        if (id == null || id < 1) throw new InvalidRequestException("Geçersiz gönderi numarası.");
         Shipment shipment = shipmentRepository.findByIdAndDeletedFalse(id)
                 .orElseThrow(() -> new EntityNotFoundException("Gönderi bulunamadı."));
         return toOperationDetail(shipment);
@@ -123,35 +124,6 @@ public class ShipmentService {
                         pageable).map(this::toResponse);
     }
 
-    @Transactional(readOnly = true)
-    public ShipmentResponse getById(Integer id) {
-
-        User user = getCurrentUser();
-
-        Shipment shipment = shipmentRepository.findByIdAndDeletedFalse(id)
-                .orElseThrow(() ->
-                        new EntityNotFoundException("Gönderi bulunamadı."));
-
-        checkAccess(shipment, user);
-
-        return toResponse(shipment);
-    }
-
-    @Transactional(readOnly = true)
-    public ShipmentResponse getByBarcode(String barcode) {
-
-        User user = getCurrentUser();
-
-        Shipment shipment = shipmentRepository
-                .findByBarcodeAndDeletedFalse(barcode)
-                .orElseThrow(() ->
-                        new EntityNotFoundException("Barkod bulunamadı."));
-
-        checkAccess(shipment, user);
-
-        return toResponse(shipment);
-    }
-
     @Transactional
     public ShipmentResponse create(ShipmentRequest shipmentRequest) {
 
@@ -167,7 +139,7 @@ public class ShipmentService {
             sender = userRepository.findById(shipmentRequest.getSenderId())
                     .orElseThrow(() -> new EntityNotFoundException("Gönderici müşteri bulunamadı."));
             if (!"USER".equals(sender.getRole()) || !sender.isActive()) {
-                throw new IllegalArgumentException("Gönderici aktif bir müşteri olmalıdır.");
+                throw new InvalidRequestException("Gönderici aktif bir müşteri olmalıdır.");
             }
         }
         if ("USER".equals(currentUser.getRole()) &&
@@ -206,7 +178,7 @@ public class ShipmentService {
         if (shipmentRequest.getSenderAddressId() != null) {
 
             if (sender == null) {
-                throw new IllegalArgumentException(
+                throw new InvalidRequestException(
                         "Gönderici adresi kullanmak için gönderici kullanıcı seçilmelidir.");
             }
 
@@ -216,7 +188,7 @@ public class ShipmentService {
                     new EntityNotFoundException("Gönderici adresi bulunamadı."));
 
             if (!senderAddress.getUser().getId().equals(sender.getId())) {
-                throw new IllegalArgumentException(
+                throw new InvalidRequestException(
                         "Gönderici adresi bu kullanıcıya ait değil.");
             }
         }
@@ -225,7 +197,7 @@ public class ShipmentService {
         if (shipmentRequest.getReceiverAddressId() != null) {
 
             if (receiver == null) {
-                throw new IllegalArgumentException(
+                throw new InvalidRequestException(
                         "Alıcı adresi kullanmak için alıcı kullanıcı seçilmelidir.");
             }
 
@@ -235,7 +207,7 @@ public class ShipmentService {
                     new EntityNotFoundException("Alıcı adresi bulunamadı."));
 
             if (!receiverAddress.getUser().getId().equals(receiver.getId())) {
-                throw new IllegalArgumentException(
+                throw new InvalidRequestException(
                         "Alıcı adresi bu kullanıcıya ait değil.");
             }
         }
@@ -271,7 +243,7 @@ public class ShipmentService {
                     shipmentRequest.getSenderDistrict() != null ||
                     shipmentRequest.getSenderAddressText() != null) {
 
-                throw new IllegalArgumentException(
+                throw new InvalidRequestException(
                         "Kayıtlı gönderici adresi seçildiğinde manuel gönderici bilgileri gönderilemez.");
             }
 
@@ -310,7 +282,7 @@ public class ShipmentService {
                     shipmentRequest.getReceiverDistrict() != null ||
                     shipmentRequest.getReceiverAddressText() != null) {
 
-                throw new IllegalArgumentException(
+                throw new InvalidRequestException(
                         "Kayıtlı alıcı adresi seçildiğinde manuel alıcı bilgileri gönderilemez.");
             }
 
@@ -358,7 +330,7 @@ public class ShipmentService {
 
     private void requireText(String value, String field) {
         if (value == null || value.isBlank()) {
-            throw new IllegalArgumentException(field + " boş olamaz.");
+            throw new InvalidRequestException(field + " boş olamaz.");
         }
     }
 
@@ -386,7 +358,7 @@ public class ShipmentService {
     @Transactional
     public ShipmentOperationDetailResponse assignCourier(Integer id, Integer courierId) {
         requireOperator();
-        if (courierId == null || courierId < 1) throw new IllegalArgumentException("Kurye numarası pozitif olmalıdır.");
+        if (courierId == null || courierId < 1) throw new InvalidRequestException("Kurye numarası pozitif olmalıdır.");
         Shipment shipment = shipmentRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new EntityNotFoundException("Gönderi bulunamadı."));
         if (shipment.getStatus() != ShipmentStatus.READY_FOR_DISTRIBUTION ||
@@ -394,7 +366,7 @@ public class ShipmentService {
             throw new ShipmentStateException("Kurye yalnız dağıtıma hazır ve henüz atanmamış gönderiye atanabilir.");
         }
         User courier = userRepository.findActiveCourierById(courierId)
-                .orElseThrow(() -> new IllegalArgumentException("Kurye aktif bir personel olmalıdır."));
+                .orElseThrow(() -> new InvalidRequestException("Kurye aktif bir personel olmalıdır."));
         shipment.setCourier(courier);
         shipment.setStatus(ShipmentStatus.OUT_FOR_DELIVERY);
         return toOperationDetail(shipmentRepository.save(shipment));
@@ -434,179 +406,10 @@ public class ShipmentService {
         return operator;
     }
 
-    private void requireEditable(Shipment shipment) {
+    private void requireDeletable(Shipment shipment) {
         if (shipment.getStatus() != ShipmentStatus.CREATED) {
-            throw new ShipmentStateException("Yalnızca henüz kabul edilmemiş gönderiler düzenlenebilir veya silinebilir.");
+            throw new ShipmentStateException("Yalnızca henüz kabul edilmemiş gönderiler silinebilir.");
         }
-    }
-
-    @Transactional
-    public ShipmentResponse update(
-            Integer id,
-            ShipmentRequest request) {
-
-        User currentUser = getCurrentUser();
-        if (!currentUser.isActive()) {
-            throw new AccessDeniedException("Hesabınız aktif değil.");
-        }
-
-        // Önce gönderiyi bul
-        Shipment shipment = shipmentRepository.findByIdForUpdate(id)
-                .orElseThrow(() ->
-                        new EntityNotFoundException("Gönderi bulunamadı."));
-
-        // Sadece gönderici güncelleyebilir
-        if (shipment.getSender() == null ||
-                !shipment.getSender().getId().equals(currentUser.getId())) {
-
-            throw new AccessDeniedException(
-                    "Bu gönderiyi güncelleme yetkiniz yok.");
-        }
-
-        requireEditable(shipment);
-
-        // Gönderici verilmediğinde mevcut sahiplik korunur.
-        if (request.getSenderId() != null &&
-                !request.getSenderId().equals(shipment.getSender().getId())) {
-            throw new AccessDeniedException("Gönderinin göndericisi değiştirilemez.");
-        }
-        User sender = shipment.getSender();
-        User receiver = null;
-
-        if (request.getReceiverId() != null) {
-
-            receiver = userRepository.findById(request.getReceiverId())
-                    .orElseThrow(() ->
-                            new EntityNotFoundException("Alıcı bulunamadı."));
-        }
-
-        Address senderAddress = null;
-        Address receiverAddress = null;
-
-        if (request.getSenderAddressId() != null) {
-
-            if (sender == null) {
-                throw new IllegalArgumentException(
-                        "Gönderici adresi kullanmak için gönderici kullanıcı seçilmelidir.");
-            }
-
-            senderAddress = addressRepository.findById(
-                    request.getSenderAddressId()
-            ).orElseThrow(() ->
-                    new EntityNotFoundException("Gönderici adresi bulunamadı."));
-
-            if (!senderAddress.getUser().getId().equals(sender.getId())) {
-                throw new IllegalArgumentException(
-                        "Gönderici adresi bu kullanıcıya ait değil.");
-            }
-        }
-
-        if (request.getReceiverAddressId() != null) {
-
-            if (receiver == null) {
-                throw new IllegalArgumentException(
-                        "Alıcı adresi kullanmak için alıcı kullanıcı seçilmelidir.");
-            }
-
-            receiverAddress = addressRepository.findById(
-                    request.getReceiverAddressId()
-            ).orElseThrow(() ->
-                    new EntityNotFoundException("Alıcı adresi bulunamadı."));
-
-            if (!receiverAddress.getUser().getId().equals(receiver.getId())) {
-                throw new IllegalArgumentException(
-                        "Alıcı adresi bu kullanıcıya ait değil.");
-            }
-        }
-
-        shipment.setWidth(request.getWidth());
-        shipment.setLength(request.getLength());
-        shipment.setHeight(request.getHeight());
-        shipment.setWeight(request.getWeight());
-
-        shipment.setSender(sender);
-        shipment.setReceiver(receiver);
-
-        // Gönderici adresi
-        if (senderAddress != null) {
-
-            shipment.setSenderAddressId(senderAddress.getId());
-            shipment.setSenderName(sender.getName());
-            shipment.setSenderSurname(sender.getSurname());
-            shipment.setSenderCity(senderAddress.getCity().getName());
-            shipment.setSenderDistrict(senderAddress.getDistrict().getName());
-
-            String senderAddressText =
-                    senderAddress.getNeighborhood()
-                            + ", Bina No: " + senderAddress.getBuildingNo()
-                            + ", Daire No: " + senderAddress.getApartmentNo();
-
-            shipment.setSenderAddressText(senderAddressText);
-
-        } else if (sender != null) {
-
-            shipment.setSenderAddressId(null);
-            shipment.setSenderName(sender.getName());
-            shipment.setSenderSurname(sender.getSurname());
-            shipment.setSenderCity(request.getSenderCity());
-            shipment.setSenderDistrict(request.getSenderDistrict());
-            shipment.setSenderAddressText(request.getSenderAddressText());
-
-        } else {
-
-            shipment.setSenderAddressId(null);
-            shipment.setSenderName(request.getSenderName());
-            shipment.setSenderSurname(request.getSenderSurname());
-            shipment.setSenderCity(request.getSenderCity());
-            shipment.setSenderDistrict(request.getSenderDistrict());
-            shipment.setSenderAddressText(request.getSenderAddressText());
-        }
-
-        // Alıcı adresi
-        if (receiverAddress != null) {
-
-            shipment.setReceiverAddressId(receiverAddress.getId());
-            shipment.setReceiverName(receiver.getName());
-            shipment.setReceiverSurname(receiver.getSurname());
-            shipment.setReceiverCity(receiverAddress.getCity().getName());
-            shipment.setReceiverDistrict(receiverAddress.getDistrict().getName());
-
-            String receiverAddressText =
-                    receiverAddress.getNeighborhood()
-                            + ", Bina No: " + receiverAddress.getBuildingNo()
-                            + ", Daire No: " + receiverAddress.getApartmentNo();
-
-            shipment.setReceiverAddressText(receiverAddressText);
-
-        } else if (receiver != null) {
-
-            shipment.setReceiverAddressId(null);
-            shipment.setReceiverName(receiver.getName());
-            shipment.setReceiverSurname(receiver.getSurname());
-            shipment.setReceiverCity(request.getReceiverCity());
-            shipment.setReceiverDistrict(request.getReceiverDistrict());
-            shipment.setReceiverAddressText(request.getReceiverAddressText());
-
-        } else {
-
-            shipment.setReceiverAddressId(null);
-            shipment.setReceiverName(request.getReceiverName());
-            shipment.setReceiverSurname(request.getReceiverSurname());
-            shipment.setReceiverCity(request.getReceiverCity());
-            shipment.setReceiverDistrict(request.getReceiverDistrict());
-            shipment.setReceiverAddressText(request.getReceiverAddressText());
-        }
-
-        BigDecimal price = calculatePrice(
-                request.getWidth(),
-                request.getLength(),
-                request.getHeight(),
-                request.getWeight()
-        );
-
-        shipment.setPrice(price);
-
-        return toResponse(shipmentRepository.save(shipment));
     }
 
     @Transactional
@@ -631,7 +434,7 @@ public class ShipmentService {
                     "Bu gönderiyi silme yetkiniz yok.");
         }
 
-        requireEditable(shipment);
+        requireDeletable(shipment);
 
         // Soft delete
         shipment.setDeleted(true);
@@ -654,7 +457,7 @@ public class ShipmentService {
 
         for (BigDecimal value : new BigDecimal[]{width, length, height, weight}) {
             if (value == null || value.signum() <= 0) {
-                throw new IllegalArgumentException("Ölçüler ve ağırlık pozitif olmalıdır.");
+                throw new InvalidRequestException("Ölçüler ve ağırlık pozitif olmalıdır.");
             }
         }
 
@@ -770,22 +573,5 @@ public class ShipmentService {
                 .orElseThrow(() ->
                         new EntityNotFoundException(
                                 "Kullanıcı bulunamadı."));
-    }
-
-    private void checkAccess(
-            Shipment shipment,
-            User user) {
-
-        boolean allowed =
-                (shipment.getSender() != null &&
-                        shipment.getSender().getId().equals(user.getId()))
-                        ||
-                        (shipment.getReceiver() != null &&
-                                shipment.getReceiver().getId().equals(user.getId()));
-
-        if (!allowed) {
-            throw new AccessDeniedException(
-                    "Bu gönderiye erişim yetkiniz yok.");
-        }
     }
 }

@@ -46,9 +46,11 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/shipment/calculate-price").permitAll()
                         .requestMatchers(HttpMethod.GET, "/users/customers/**").hasAnyRole("STAFF", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/users", "/users/").hasAnyRole("STAFF", "ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/users", "/users/").hasRole("ADMIN")
                         .requestMatchers("/reports", "/reports/**").hasRole("ADMIN")
                         .requestMatchers("/staff", "/staff/**").hasRole("ADMIN")
+                        // API belgesi (Swagger) müşteriye ve personele kapalı.
+                        .requestMatchers("/swagger-ui.html", "/swagger-ui/**",
+                                "/v3/api-docs", "/v3/api-docs.yaml", "/v3/api-docs/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/shipment/*/accept", "/shipment/*/prepare",
                                 "/shipment/*/assign-courier", "/shipment/*/deliver")
                             .hasAnyRole("STAFF", "ADMIN")

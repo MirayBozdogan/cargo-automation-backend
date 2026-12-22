@@ -56,17 +56,6 @@ public class ShipmentController {
         return shipmentService.getOperationDetail(id);
     }
 
-    @GetMapping("/{id}")
-    public ShipmentResponse getById(@PathVariable Integer id) {
-
-        return shipmentService.getById(id);
-    }
-
-    @GetMapping("/barcode/{barcode}")
-    public ShipmentResponse getByBarcode(@PathVariable String barcode) {
-        return shipmentService.getByBarcode(barcode);
-    }
-
     @PostMapping
     public ShipmentResponse create(
             @Valid @RequestBody ShipmentRequest shipmentRequest) {
@@ -95,13 +84,6 @@ public class ShipmentController {
         return shipmentService.deliver(id);
     }
 
-    @PutMapping("/{id}")
-    public ShipmentResponse update(
-            @PathVariable Integer id,
-            @Valid @RequestBody ShipmentRequest request) {
-
-        return shipmentService.update(id, request);
-    }
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Integer id) {
 

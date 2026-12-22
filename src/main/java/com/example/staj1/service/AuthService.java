@@ -1,5 +1,6 @@
 package com.example.staj1.service;
 
+import com.example.staj1.exception.InvalidRequestException;
 import com.example.staj1.Dto.ChangePasswordRequest;
 import com.example.staj1.Dto.LoginRequest;
 import com.example.staj1.Dto.RegisterRequest;
@@ -38,7 +39,7 @@ public class AuthService {
     // BCrypt 72 bayttan sonrasını yok sayar; daha uzun şifre sessizce kısaltılmış gibi davranırdı.
     private static void requireBcryptLength(String password) {
         if (password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
-            throw new IllegalArgumentException("Şifre UTF-8 biçiminde 72 baytı geçemez.");
+            throw new InvalidRequestException("Şifre UTF-8 biçiminde 72 baytı geçemez.");
         }
     }
 
@@ -46,15 +47,15 @@ public class AuthService {
         requireBcryptLength(request.getPassword());
 
         if (userRepository.existsByEmail(request.getEmail())) {
-            throw new IllegalArgumentException("Bu email zaten kayıtlı.");
+            throw new InvalidRequestException("Bu email zaten kayıtlı.");
         }
 
         if (userRepository.existsByTc(request.getTc())) {
-            throw new IllegalArgumentException("Bu TC kimlik numarası zaten kayıtlı.");
+            throw new InvalidRequestException("Bu TC kimlik numarası zaten kayıtlı.");
         }
 
         if (userRepository.existsByTelNo(request.getTelNo())) {
-            throw new IllegalArgumentException("Bu telefon numarası zaten kayıtlı.");
+            throw new InvalidRequestException("Bu telefon numarası zaten kayıtlı.");
         }
 
         User user = new User();
@@ -87,12 +88,12 @@ public class AuthService {
         boolean passwordMatches = passwordEncoder.matches(request.getPassword(), hash);
 
         if (user == null || user.getPassword() == null || !passwordMatches) {
-            throw new IllegalArgumentException("Email veya şifre hatalı.");
+            throw new InvalidRequestException("Email veya şifre hatalı.");
         }
 
         // Yalnız şifreyi bilen kişi hesabın pasif olduğunu öğrenir.
         if (!user.isEnabled()) {
-            throw new IllegalArgumentException("Bu hesap pasif. Giriş yapamazsınız.");
+            throw new InvalidRequestException("Bu hesap pasif. Giriş yapamazsınız.");
         }
 
         // Şifre doğrulandıktan sonra kontrol edilir; yanlış şifreyle hesabın doğrulanma durumu öğrenilemez.
@@ -109,14 +110,14 @@ public class AuthService {
         requireBcryptLength(request.getNewPassword());
 
         User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new IllegalArgumentException("Kullanıcı bulunamadı."));
+                .orElseThrow(() -> new InvalidRequestException("Kullanıcı bulunamadı."));
 
         if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) {
-            throw new IllegalArgumentException("Mevcut şifre hatalı.");
+            throw new InvalidRequestException("Mevcut şifre hatalı.");
         }
 
         if (passwordEncoder.matches(request.getNewPassword(), user.getPassword())) {
-            throw new IllegalArgumentException("Yeni şifre mevcut şifreyle aynı olamaz.");
+            throw new InvalidRequestException("Yeni şifre mevcut şifreyle aynı olamaz.");
         }
 
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
@@ -128,7 +129,7 @@ public class AuthService {
     // Sürüm artınca bu hesap için o ana kadar verilmiş bütün oturum anahtarları (bu cihazınki dahil) reddedilir.
     public void logoutAllSessions(String email) {
         User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new IllegalArgumentException("Kullanıcı bulunamadı."));
+                .orElseThrow(() -> new InvalidRequestException("Kullanıcı bulunamadı."));
         user.setTokenVersion(user.getTokenVersion() + 1);
         userRepository.save(user);
     }

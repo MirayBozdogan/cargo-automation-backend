@@ -47,7 +47,7 @@ class ShipmentOperationDetailControllerTests {
     }
     @Test void invalidIdDoesNotBecomeServerError() throws Exception {
         mvc.perform(get("/shipment/operations/abc")).andExpect(status().isBadRequest());
-        when(service.getOperationDetail(0)).thenThrow(new IllegalArgumentException("Geçersiz gönderi numarası."));
+        when(service.getOperationDetail(0)).thenThrow(new com.example.staj1.exception.InvalidRequestException("Geçersiz gönderi numarası."));
         mvc.perform(get("/shipment/operations/0")).andExpect(status().isBadRequest());
     }
 }

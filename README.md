@@ -142,7 +142,7 @@ stateDiagram-v2
 ```
 
 - A shipment starts as `CREATED` with a server-generated 12-character barcode and creation time.
-- Only the sender can edit or soft-delete it, and only while it is `CREATED`.
+- Only the sender can soft-delete it, and only while it is `CREATED`. Shipments cannot be edited.
 - Acceptance and preparation require staff/admin access and must follow the sequence.
 - Courier assignment moves a ready shipment to `OUT_FOR_DELIVERY` in the same transaction.
 - Delivery stores `deliveredAt` once. Repeated or out-of-order actions return `409`.
@@ -172,7 +172,7 @@ Price calculation uses `width × length × height / 3000`, rounded to two decima
 | GET | `/city`, `/district`, `/price` | Public reference data |
 | POST | `/shipment/calculate-price` | Public price preview |
 | GET, POST | `/shipment` | Own shipments / create shipment |
-| GET, PUT, DELETE | `/shipment/{id}` | Read own shipment / edit or soft-delete as sender |
+| DELETE | `/shipment/{id}` | Soft-delete own shipment as sender |
 | GET | `/shipment/tracking/{barcode}` | Safe tracking response for sender/receiver |
 | GET | `/shipment/operations` | Staff/admin list, status filter and pagination |
 | GET | `/shipment/operations/{id}` | Staff/admin operation detail |
@@ -182,13 +182,17 @@ Price calculation uses `width × length × height / 3000`, rounded to two decima
 | PATCH | `/shipment/{id}/deliver` | Assigned staff/admin delivery |
 | GET | `/reports/shipments` | Admin totals and counts for all five statuses |
 
-Reports exclude soft-deleted shipments and include zero counts for empty statuses. Shipment responses contain snapshot names/addresses and small participant/courier DTOs instead of full account objects. OpenAPI/Swagger routes are protected by the current security configuration; they are not public quick-start pages.
+Reports exclude soft-deleted shipments and include zero counts for empty statuses. Shipment responses contain snapshot names/addresses and small participant/courier DTOs instead of full account objects. OpenAPI/Swagger routes (`/swagger-ui.html`, `/v3/api-docs`) are only open to admins.
+
+Errors return `{"message": "..."}`. Unexpected errors return a general message; the details are only written to the server log.
 
 ## Tests and packaging
 
 ```sh
 bash scripts/test-isolated.sh
 ```
+
+GitHub Actions runs the same command on every push to `main` and on pull requests, with a temporary PostgreSQL container.
 
 The command creates a temporary PostgreSQL schema, runs `./mvnw clean verify` and removes the schema on exit. It requires a database name ending in `_dev` or `_test`; tests should not be run directly against populated application tables. See [TESTING.md](TESTING.md) for the connection format and details.
 

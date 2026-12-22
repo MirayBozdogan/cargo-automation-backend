@@ -1,6 +1,5 @@
 package com.example.staj1.service;
 
-import com.example.staj1.Dto.ShipmentRequest;
 import com.example.staj1.exception.ShipmentStateException;
 import com.example.staj1.model.*;
 import com.example.staj1.repository.*;
@@ -95,22 +94,20 @@ class ShipmentOperationTests {
         assertThrows(EntityNotFoundException.class, () -> service.accept(42));
         assertThrows(EntityNotFoundException.class, () -> service.prepare(42));
     }
-    @Test void acceptedAndLaterShipmentsCannotBeEditedOrDeletedBySender() {
+    @Test void acceptedAndLaterShipmentsCannotBeDeletedBySender() {
         shipment.setSender(operator);
         for (ShipmentStatus state : ShipmentStatus.values()) {
             if (state == ShipmentStatus.CREATED) continue;
             shipment.setStatus(state);
-            assertThrows(ShipmentStateException.class, () -> service.update(42, new ShipmentRequest()));
             assertThrows(ShipmentStateException.class, () -> service.delete(42));
             assertFalse(shipment.getDeleted());
             assertEquals(state, shipment.getStatus());
         }
         verify(shipments, never()).save(any());
     }
-    @Test void statusActionsDoNotGrantOwnershipForEditingOrDeleting() {
+    @Test void statusActionsDoNotGrantOwnershipForDeleting() {
         for (String role : new String[]{"USER", "STAFF", "ADMIN"}) {
             operator.setRole(role);
-            assertThrows(AccessDeniedException.class, () -> service.update(42, new ShipmentRequest()));
             assertThrows(AccessDeniedException.class, () -> service.delete(42));
         }
         verify(shipments, never()).save(any());
@@ -122,9 +119,8 @@ class ShipmentOperationTests {
         assertEquals(ShipmentStatus.CREATED, shipment.getStatus());
         verify(shipments).save(shipment);
     }
-    @Test void inactiveSenderCannotEditOrDelete() {
+    @Test void inactiveSenderCannotDelete() {
         shipment.setSender(operator); operator.setActive(false);
-        assertThrows(AccessDeniedException.class, () -> service.update(42, new ShipmentRequest()));
         assertThrows(AccessDeniedException.class, () -> service.delete(42));
         verify(shipments, never()).save(any());
     }

@@ -1,6 +1,5 @@
 package com.example.staj1.service;
 
-import com.example.staj1.Dto.ShipmentRequest;
 import com.example.staj1.exception.ShipmentStateException;
 import com.example.staj1.model.*;
 import com.example.staj1.repository.*;
@@ -128,7 +127,6 @@ class ShipmentCourierTests {
         assertThrows(ShipmentStateException.class,()->service.assignCourier(42,8));
         assertThrows(ShipmentStateException.class,()->service.accept(42));
         assertThrows(ShipmentStateException.class,()->service.prepare(42));
-        assertThrows(ShipmentStateException.class,()->service.update(42,new ShipmentRequest()));
         assertThrows(ShipmentStateException.class,()->service.delete(42));
         verify(shipments,never()).save(any()); assertFalse(shipment.getDeleted());
     }

@@ -78,40 +78,6 @@ class ShipmentCreateTests {
         verifyNoInteractions(shipments);
     }
 
-    Shipment existingShipment() {
-        Shipment existing = new Shipment(); existing.setId(42); existing.setSender(user);
-        existing.setBarcode("DAY8TEST0001");
-        when(shipments.findByIdForUpdate(42)).thenReturn(Optional.of(existing));
-        return existing;
-    }
-    @Test void updateWithoutSenderIdPreservesOwnershipAndBarcode() {
-        Shipment existing = existingShipment();
-        Instant createdAt = Instant.parse("2026-01-01T10:00:00Z");
-        existing.setCreatedAt(createdAt);
-        doReturn(BigDecimal.TEN).when(service).calculatePrice(any(), any(), any(), any());
-        when(shipments.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
-        var updated = service.update(42, request());
-        assertSame(user, existing.getSender());
-        assertEquals(user.getId(), updated.getSender().getId());
-        assertEquals("DAY8TEST0001", updated.getBarcode());
-        assertEquals(ShipmentStatus.CREATED, updated.getStatus());
-        assertEquals(createdAt, updated.getCreatedAt());
-        assertNull(updated.getDeliveredAt());
-    }
-    @Test void updateRejectsSenderReplacementWithoutChangingOwnership() {
-        Shipment existing = existingShipment();
-        ShipmentRequest r = request(); r.setSenderId(8);
-        assertThrows(AccessDeniedException.class, () -> service.update(42, r));
-        assertSame(user, existing.getSender());
-        verify(shipments, never()).save(any());
-    }
-    @Test void anotherCustomerCannotUpdateShipment() {
-        Shipment existing = existingShipment();
-        User other = new User(); other.setId(8); existing.setSender(other);
-        assertThrows(AccessDeniedException.class, () -> service.update(42, request()));
-        assertSame(other, existing.getSender());
-        verify(shipments, never()).save(any());
-    }
     @Test void previewAndSavedPriceUseSameCalculation() {
         Price price = new Price(); price.setPrice(new BigDecimal("75.00"));
         when(prices.findByMinDesiLessThanEqualAndMaxDesiGreaterThan(any(), any())).thenReturn(price);

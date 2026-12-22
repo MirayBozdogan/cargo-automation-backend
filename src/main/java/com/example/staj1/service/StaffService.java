@@ -1,5 +1,6 @@
 package com.example.staj1.service;
 
+import com.example.staj1.exception.InvalidRequestException;
 import com.example.staj1.Dto.StaffRequest;
 import com.example.staj1.Dto.StaffUpdateRequest;
 import jakarta.persistence.EntityNotFoundException;
@@ -31,12 +32,12 @@ public class StaffService {
     public Page<StaffResponse> list(Pageable pageable) {
         requireAdmin();
         if (pageable.getPageSize() > 50) {
-            throw new IllegalArgumentException("Sayfa boyutu en fazla 50 olabilir.");
+            throw new InvalidRequestException("Sayfa boyutu en fazla 50 olabilir.");
         }
         Set<String> sortable = Set.of("id", "name", "surname", "email", "active");
         for (var order : pageable.getSort()) {
             if (!sortable.contains(order.getProperty())) {
-                throw new IllegalArgumentException("Desteklenmeyen sıralama alanı.");
+                throw new InvalidRequestException("Desteklenmeyen sıralama alanı.");
             }
         }
         return users.findByRole(UserRole.STAFF.name(), pageable).map(this::response);
@@ -52,11 +53,11 @@ public class StaffService {
     public StaffResponse create(StaffRequest request) {
         requireAdmin();
         String email = request.getEmail();
-        if (users.existsByEmail(email)) throw new IllegalArgumentException("Bu e-posta zaten kayıtlı.");
-        if (users.existsByTc(request.getTc())) throw new IllegalArgumentException("Bu TC kimlik numarası zaten kayıtlı.");
-        if (users.existsByTelNo(request.getTelNo())) throw new IllegalArgumentException("Bu telefon zaten kayıtlı.");
+        if (users.existsByEmail(email)) throw new InvalidRequestException("Bu e-posta zaten kayıtlı.");
+        if (users.existsByTc(request.getTc())) throw new InvalidRequestException("Bu TC kimlik numarası zaten kayıtlı.");
+        if (users.existsByTelNo(request.getTelNo())) throw new InvalidRequestException("Bu telefon zaten kayıtlı.");
         if (request.getPassword().getBytes(StandardCharsets.UTF_8).length > 72) {
-            throw new IllegalArgumentException("Şifre UTF-8 biçiminde 72 baytı geçemez.");
+            throw new InvalidRequestException("Şifre UTF-8 biçiminde 72 baytı geçemez.");
         }
         User staff = new User();
         staff.setName(request.getName().trim()); staff.setSurname(request.getSurname().trim());
@@ -71,9 +72,9 @@ public class StaffService {
         requireAdmin();
         User staff = findStaff(id);
         String email = request.getEmail();
-        if (users.existsByEmailAndIdNot(email, id)) throw new IllegalArgumentException("Bu e-posta başka bir hesapta kullanılıyor.");
-        if (users.existsByTcAndIdNot(request.getTc(), id)) throw new IllegalArgumentException("Bu TC başka bir hesapta kullanılıyor.");
-        if (users.existsByTelNoAndIdNot(request.getTelNo(), id)) throw new IllegalArgumentException("Bu telefon başka bir hesapta kullanılıyor.");
+        if (users.existsByEmailAndIdNot(email, id)) throw new InvalidRequestException("Bu e-posta başka bir hesapta kullanılıyor.");
+        if (users.existsByTcAndIdNot(request.getTc(), id)) throw new InvalidRequestException("Bu TC başka bir hesapta kullanılıyor.");
+        if (users.existsByTelNoAndIdNot(request.getTelNo(), id)) throw new InvalidRequestException("Bu telefon başka bir hesapta kullanılıyor.");
         staff.setName(request.getName().trim()); staff.setSurname(request.getSurname().trim());
         staff.setEmail(email); staff.setAge(request.getAge()); staff.setTc(request.getTc()); staff.setTelNo(request.getTelNo());
         return response(save(staff));
@@ -102,7 +103,7 @@ public class StaffService {
     private User findStaff(Integer id) {
         User staff = users.findById(id).orElseThrow(() -> new EntityNotFoundException("Personel bulunamadı."));
         if (!UserRole.STAFF.name().equals(staff.getRole())) {
-            throw new IllegalArgumentException("Bu işlem yalnız personel hesaplarına uygulanabilir.");
+            throw new InvalidRequestException("Bu işlem yalnız personel hesaplarına uygulanabilir.");
         }
         return staff;
     }
@@ -110,7 +111,7 @@ public class StaffService {
     private User save(User staff) {
         try { return users.saveAndFlush(staff); }
         catch (DataIntegrityViolationException ex) {
-            throw new IllegalArgumentException("E-posta, TC veya telefon başka bir hesapta kullanılıyor.");
+            throw new InvalidRequestException("E-posta, TC veya telefon başka bir hesapta kullanılıyor.");
         }
     }
 

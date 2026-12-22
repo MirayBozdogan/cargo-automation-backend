@@ -44,7 +44,7 @@ class ShipmentCourierPersistenceTests {
         Shipment delivered=shipments.findById(shipmentId).orElseThrow();
         assertEquals(ShipmentStatus.DELIVERED,delivered.getStatus()); assertNotNull(delivered.getDeliveredAt());
         assertEquals(original,delivered.getCreatedAt());
-        login(customer); var own=service.getById(shipmentId);
+        login(customer); var own=service.getAll(org.springframework.data.domain.PageRequest.of(0,10)).getContent().getFirst();
         assertEquals(ShipmentStatus.DELIVERED,own.getStatus()); assertEquals(delivered.getDeliveredAt(),own.getDeliveredAt());
         assertEquals(staff.getId(),own.getCourier().id());
     }

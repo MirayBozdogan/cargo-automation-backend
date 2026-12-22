@@ -1,5 +1,6 @@
 package com.example.staj1.service;
 
+import com.example.staj1.exception.InvalidRequestException;
 import com.example.staj1.Dto.CityRequest;
 import com.example.staj1.exception.GlobalExceptionHandler;
 import com.example.staj1.model.City;
@@ -69,7 +70,7 @@ public class CityService {
                         new EntityNotFoundException("Şehir bulunamadı."));
 
         if (addressRepository.existsByCityId(id)) {
-            throw new IllegalArgumentException(
+            throw new InvalidRequestException(
                     "Bu şehir adres kayıtlarında kullanıldığı için silinemez."
             );
         }

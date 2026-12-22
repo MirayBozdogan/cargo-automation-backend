@@ -33,7 +33,7 @@ class PasswordResetControllerTests {
     }
 
     @Test void invalidLinkMessageIsReturned() throws Exception {
-        doThrow(new IllegalArgumentException("Bağlantı geçersiz veya süresi dolmuş. Lütfen yeni bir bağlantı isteyin."))
+        doThrow(new com.example.staj1.exception.InvalidRequestException("Bağlantı geçersiz veya süresi dolmuş. Lütfen yeni bir bağlantı isteyin."))
                 .when(service).resetPassword(any());
         mvc.perform(post("/auth/reset-password").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"token\":\"x\",\"newPassword\":\"yeni-sifre-2\"}"))

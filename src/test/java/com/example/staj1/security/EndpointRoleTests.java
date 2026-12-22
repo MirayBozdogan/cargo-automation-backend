@@ -100,11 +100,6 @@ class EndpointRoleTests {
         assertEquals(401, request("PUT", "/users/me/password", null));
         for (String role : new String[]{"USER", "STAFF", "ADMIN"}) assertEquals(204, request("PUT", "/users/me/password", role));
     }
-    @Test void legacyUserCreationRequiresAdmin() throws Exception {
-        assertEquals(403, request("POST", "/users", "USER"));
-        assertEquals(403, request("POST", "/users", "STAFF"));
-        assertEquals(204, request("POST", "/users", "ADMIN"));
-    }
     @Test void registrationLoginAndPricePreviewRemainPublic() throws Exception {
         for (String path : new String[]{"/auth/register", "/auth/login", "/shipment/calculate-price"}) assertEquals(204, request("POST", path, null));
     }
@@ -176,6 +171,16 @@ class EndpointRoleTests {
         for (String role : new String[]{"STAFF","ADMIN"}) assertEquals(204,request("GET","/shipment/couriers",role));
         assertEquals(401,request("GET","/shipment/tracking/ABCDEF123456",null));
         for (String role : new String[]{"USER","STAFF","ADMIN"}) assertEquals(204,request("GET","/shipment/tracking/ABCDEF123456",role));
+    }
+
+    @Test void apiDocumentationRequiresAdmin() throws Exception {
+        for (String path : new String[]{"/swagger-ui.html", "/swagger-ui/index.html", "/v3/api-docs",
+                "/v3/api-docs.yaml", "/v3/api-docs/swagger-config"}) {
+            assertEquals(401, request("GET", path, null));
+            assertEquals(403, request("GET", path, "USER"));
+            assertEquals(403, request("GET", path, "STAFF"));
+            assertEquals(204, request("GET", path, "ADMIN"));
+        }
     }
 
     @Test void shipmentReportRequiresAdmin() throws Exception {

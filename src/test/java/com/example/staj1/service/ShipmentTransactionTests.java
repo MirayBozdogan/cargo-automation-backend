@@ -196,12 +196,12 @@ class ShipmentTransactionTests {
     }
 
 
-    @Test void customerDetailResolvesCourierInsideServiceTransaction() {
+    @Test void customerListResolvesCourierInsideServiceTransaction() {
         asUser(staffEmail, () -> {
             service.accept(shipmentId); service.prepare(shipmentId); service.assignCourier(shipmentId,staffId);
         });
         asUser(customerEmail, () -> {
-            var detail = service.getById(shipmentId);
+            var detail = service.getAll(org.springframework.data.domain.PageRequest.of(0, 10)).getContent().getFirst();
             assertEquals(staffId,detail.getCourier().id());
             assertEquals(ShipmentStatus.OUT_FOR_DELIVERY,detail.getStatus());
         });

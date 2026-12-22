@@ -65,9 +65,4 @@ class ShipmentOperationDetailTests {
             assertThrows(IllegalArgumentException.class,()->service.getOperationDetail(id));
         verifyNoInteractions(shipments);
     }
-    @Test void customerEndpointStillRequiresOwnership() {
-        assertThrows(AccessDeniedException.class,()->service.getById(42));
-        shipment.setSender(operator);
-        assertEquals(42,service.getById(42).getId());
-    }
 }

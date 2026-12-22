@@ -29,7 +29,6 @@ public interface ShipmentRepository extends JpaRepository<Shipment, Integer> {
             Integer receiverId,
             Pageable pageable
     );
-    Optional<Shipment> findByBarcodeAndDeletedFalse(String barcode);
 
     Optional<Shipment> findByIdAndDeletedFalse(Integer id);
 

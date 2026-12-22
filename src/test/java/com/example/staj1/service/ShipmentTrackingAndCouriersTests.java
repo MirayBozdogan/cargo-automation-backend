@@ -47,7 +47,7 @@ class ShipmentTrackingAndCouriersTests {
         when(shipments.findTrackingShipment("ABCDEF123456",7)).thenReturn(Optional.of(shipment));
         current.setRole("USER"); var result=service.track(" abcdef123456 ");
         assertEquals("ABCDEF123456",result.barcode()); assertEquals(ShipmentStatus.OUT_FOR_DELIVERY,result.status());
-        verify(shipments,never()).findByBarcodeAndDeletedFalse(any());
+        verify(shipments).findTrackingShipment("ABCDEF123456",7); verifyNoMoreInteractions(shipments);
     }
     @Test void missingDeletedAndUnownedShipmentsHaveSameNotFoundResponse() {
         for (String role : new String[]{"USER","STAFF","ADMIN"}) {

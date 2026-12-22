@@ -1,5 +1,6 @@
 package com.example.staj1.service;
 
+import com.example.staj1.exception.InvalidRequestException;
 import com.example.staj1.Dto.ForgotPasswordRequest;
 import com.example.staj1.Dto.ResetPasswordRequest;
 import com.example.staj1.model.PasswordResetToken;
@@ -95,18 +96,18 @@ public class PasswordResetService {
     @Transactional
     public void resetPassword(ResetPasswordRequest request) {
         if (request.getNewPassword().getBytes(StandardCharsets.UTF_8).length > 72) {
-            throw new IllegalArgumentException("Şifre UTF-8 biçiminde 72 baytı geçemez.");
+            throw new InvalidRequestException("Şifre UTF-8 biçiminde 72 baytı geçemez.");
         }
         Instant now = clock.instant();
         PasswordResetToken token = tokens.findByTokenHash(hash(request.getToken()))
                 .filter(found -> found.getUsedAt() == null && found.getExpiresAt().isAfter(now))
-                .orElseThrow(() -> new IllegalArgumentException(INVALID_LINK));
+                .orElseThrow(() -> new InvalidRequestException(INVALID_LINK));
         User user = token.getUser();
         if (!user.isEnabled() || tokens.markUsed(token.getId(), now) != 1) {
-            throw new IllegalArgumentException(INVALID_LINK);
+            throw new InvalidRequestException(INVALID_LINK);
         }
 
-        user = users.findById(user.getId()).orElseThrow(() -> new IllegalArgumentException(INVALID_LINK));
+        user = users.findById(user.getId()).orElseThrow(() -> new InvalidRequestException(INVALID_LINK));
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
         // Şifresini unutan kişinin hesabı başkasının elinde olabilir; açık bütün oturumlar kapanır.
         user.setTokenVersion(user.getTokenVersion() + 1);

@@ -14,7 +14,7 @@ import static org.mockito.Mockito.*;
 class UserEmailChangeTests {
     UserRepository users = mock(UserRepository.class);
     EmailVerificationService verification = mock(EmailVerificationService.class);
-    UserService service = new UserService(users, mock(AddressRepository.class), verification);
+    UserService service = new UserService(users, verification);
     User current = new User();
 
     @BeforeEach void setup() {
@@ -54,6 +54,13 @@ class UserEmailChangeTests {
         assertEquals("ayse@example.test", current.getEmail());
         assertNull(current.getPendingEmail());
         assertTrue(current.isEmailVerified());
+        verifyNoInteractions(verification);
+    }
+
+    @Test void anotherAccountCannotBeUpdated() {
+        assertThrows(org.springframework.security.access.AccessDeniedException.class,
+                () -> service.guncelle(8, request("yeni@example.test")));
+        verify(users, never()).save(any());
         verifyNoInteractions(verification);
     }
 }

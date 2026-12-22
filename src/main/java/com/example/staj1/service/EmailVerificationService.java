@@ -1,5 +1,6 @@
 package com.example.staj1.service;
 
+import com.example.staj1.exception.InvalidRequestException;
 import com.example.staj1.Dto.ResendVerificationRequest;
 import com.example.staj1.Dto.VerifyEmailRequest;
 import com.example.staj1.model.EmailVerificationToken;
@@ -101,21 +102,21 @@ public class EmailVerificationService {
         Instant now = clock.instant();
         EmailVerificationToken token = tokens.findByTokenHash(OneTimeToken.hash(request.getToken()))
                 .filter(found -> found.getUsedAt() == null && found.getExpiresAt().isAfter(now))
-                .orElseThrow(() -> new IllegalArgumentException(INVALID_LINK));
+                .orElseThrow(() -> new InvalidRequestException(INVALID_LINK));
         String sentTo = token.getEmail();
         Integer userId = token.getUser().getId();
         if (tokens.markUsed(token.getId(), now) != 1) {
-            throw new IllegalArgumentException(INVALID_LINK);
+            throw new InvalidRequestException(INVALID_LINK);
         }
 
-        User user = users.findById(userId).orElseThrow(() -> new IllegalArgumentException(INVALID_LINK));
+        User user = users.findById(userId).orElseThrow(() -> new InvalidRequestException(INVALID_LINK));
         if (!user.isEnabled()) {
-            throw new IllegalArgumentException(INVALID_LINK);
+            throw new InvalidRequestException(INVALID_LINK);
         }
         if (user.getPendingEmail() != null && sentTo.equalsIgnoreCase(user.getPendingEmail())) {
             // Bekleyen adres bu arada başka bir hesaba kaydedildiyse taşınamaz; mevcut adres aynen kalır.
             if (users.existsByEmail(user.getPendingEmail())) {
-                throw new IllegalArgumentException(EMAIL_TAKEN);
+                throw new InvalidRequestException(EMAIL_TAKEN);
             }
             user.setEmail(user.getPendingEmail());
             user.setPendingEmail(null);
@@ -127,7 +128,7 @@ public class EmailVerificationService {
         }
         // Gönderildikten sonra adres değiştiyse eski bağlantı işe yaramaz.
         if (!sentTo.equalsIgnoreCase(user.getEmail())) {
-            throw new IllegalArgumentException(INVALID_LINK);
+            throw new InvalidRequestException(INVALID_LINK);
         }
         user.setEmailVerified(true);
         users.save(user);
