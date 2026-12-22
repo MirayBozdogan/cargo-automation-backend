@@ -2,6 +2,7 @@ package com.example.staj1.specification;
 
 import com.example.staj1.exception.InvalidRequestException;
 import com.example.staj1.model.User;
+import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.jpa.domain.Specification;
 import java.util.ArrayList;
@@ -34,8 +35,10 @@ public class UserSpecification {
                 String field = entry.getKey(); String value = entry.getValue();
                 if (TEXT_FIELDS.contains(field)) {
                     // % ve _ kullanıcı girdisinde joker değil, normal karakterdir.
-                    String escaped = value.toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
-                    predicates.add(builder.like(builder.lower(root.get(field)), "%" + escaped + "%", '\\'));
+                    String escaped = foldTurkishI(value).toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+                    Expression<String> stored = builder.function("translate", String.class, root.get(field),
+                            builder.literal("Iİı"), builder.literal("iii"));
+                    predicates.add(builder.like(builder.lower(stored), "%" + escaped + "%", '\\'));
                 } else if (field.equals("active")) {
                     predicates.add(builder.equal(root.get(field), Boolean.parseBoolean(value)));
                 } else {
@@ -44,5 +47,10 @@ public class UserSpecification {
             }
             return builder.and(predicates.toArray(new Predicate[0]));
         };
+    }
+
+    // I, İ, ı ve i aramada aynı harf sayılır; "YILMAZ" ve "yilmaz" da "Yılmaz" kaydını bulur.
+    private static String foldTurkishI(String value) {
+        return value.replace('I', 'i').replace('İ', 'i').replace('ı', 'i');
     }
 }
