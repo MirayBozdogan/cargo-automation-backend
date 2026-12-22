@@ -51,7 +51,7 @@ class UserEmailChangeTests {
     @Test void unchangedOrOnlyCaseChangedEmailNeedsNoVerification() {
         service.guncelle(7, request("ayse@example.test"));
         service.guncelle(7, request("Ayse@Example.test"));
-        assertEquals("Ayse@Example.test", current.getEmail());
+        assertEquals("ayse@example.test", current.getEmail());
         assertNull(current.getPendingEmail());
         assertTrue(current.isEmailVerified());
         verifyNoInteractions(verification);

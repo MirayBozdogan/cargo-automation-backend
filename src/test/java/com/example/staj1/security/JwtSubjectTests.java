@@ -58,10 +58,10 @@ class JwtSubjectTests {
         assertEquals(9, sessionOf(jwt.generateToken(second)).getId());
     }
 
-    @Test void sessionSurvivesWhenOnlyTheEmailTextChanges() throws Exception {
-        User user = account(5, "Ali@example.test");
+    @Test void sessionDoesNotDependOnTheEmailText() throws Exception {
+        User user = account(5, "ali@example.test");
         String token = jwt.generateToken(user);
-        user.setEmail("ali@example.test"); // büyük/küçük harf düzeltmesi; sürüm artmaz
+        user.setEmail("veli@example.test"); // sürüm artmadı; hesap id ile bulunur
         assertEquals(5, sessionOf(token).getId());
     }
 

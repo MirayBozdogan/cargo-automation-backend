@@ -1,5 +1,6 @@
 package com.example.staj1.config;
 
+import com.example.staj1.model.EmailAddress;
 import com.example.staj1.model.User;
 import com.example.staj1.model.UserRole;
 import com.example.staj1.repository.UserRepository;
@@ -29,7 +30,7 @@ public class DevAdminInitializer implements CommandLineRunner {
             @Value("${app.dev-admin.email:}") String email,
             @Value("${app.dev-admin.password:}") String password) {
         this.users = users; this.encoder = encoder; this.jdbc = jdbc;
-        this.email = email.trim(); this.password = password;
+        this.email = EmailAddress.normalize(email); this.password = password;
     }
 
     @Override

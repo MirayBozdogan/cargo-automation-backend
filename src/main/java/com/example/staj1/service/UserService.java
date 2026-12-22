@@ -174,15 +174,12 @@ public class UserService {
 
         // Yeni adres hemen yazılmaz: doğrulanana kadar pending_email'de bekler, giriş eski adresle sürer.
         // Yanlış yazılan adres hesabı kilitlemez; kullanıcı formu tekrar kaydedince yeni bağlantı gider.
-        boolean emailChanged = !user.getEmail().equalsIgnoreCase(userRequest.getEmail());
+        boolean emailChanged = !user.getEmail().equals(userRequest.getEmail());
 
         user.setName(userRequest.getName());
         user.setSurname(userRequest.getSurname());
         if (emailChanged) {
             user.setPendingEmail(userRequest.getEmail());
-        } else {
-            // Yalnız büyük/küçük harf farkı aynı posta kutusudur; doğrulama gerekmez.
-            user.setEmail(userRequest.getEmail());
         }
         user.setAge(userRequest.getAge());
         user.setTc(userRequest.getTc());

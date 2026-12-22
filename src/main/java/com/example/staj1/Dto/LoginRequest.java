@@ -1,5 +1,6 @@
 package com.example.staj1.Dto;
 
+import com.example.staj1.model.EmailAddress;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 
@@ -17,7 +18,7 @@ public class LoginRequest {
     }
 
     public LoginRequest(String email, String password) {
-        this.email = email;
+        this.email = EmailAddress.normalize(email);
         this.password = password;
     }
 
@@ -27,7 +28,7 @@ public class LoginRequest {
     }
 
     public void setEmail(String email) {
-        this.email = email;
+        this.email = EmailAddress.normalize(email);
     }
 
     public String getPassword() {

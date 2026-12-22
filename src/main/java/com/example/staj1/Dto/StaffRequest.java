@@ -1,5 +1,6 @@
 package com.example.staj1.Dto;
 
+import com.example.staj1.model.EmailAddress;
 import com.example.staj1.config.StrictIntegerDeserializer;
 import com.example.staj1.config.StrictStringDeserializer;
 import jakarta.validation.constraints.*;
@@ -48,7 +49,7 @@ public class StaffRequest {
     public void setSurname(String surname) { this.surname = surname; }
 
     public String getEmail() { return email; }
-    public void setEmail(String email) { this.email = email; }
+    public void setEmail(String email) { this.email = EmailAddress.normalize(email); }
 
     public Integer getAge() { return age; }
     public void setAge(Integer age) { this.age = age; }

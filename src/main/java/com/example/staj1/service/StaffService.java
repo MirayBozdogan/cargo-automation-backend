@@ -51,7 +51,7 @@ public class StaffService {
     @Transactional
     public StaffResponse create(StaffRequest request) {
         requireAdmin();
-        String email = request.getEmail().trim();
+        String email = request.getEmail();
         if (users.existsByEmail(email)) throw new IllegalArgumentException("Bu e-posta zaten kayıtlı.");
         if (users.existsByTc(request.getTc())) throw new IllegalArgumentException("Bu TC kimlik numarası zaten kayıtlı.");
         if (users.existsByTelNo(request.getTelNo())) throw new IllegalArgumentException("Bu telefon zaten kayıtlı.");
@@ -70,7 +70,7 @@ public class StaffService {
     public StaffResponse update(Integer id, StaffUpdateRequest request) {
         requireAdmin();
         User staff = findStaff(id);
-        String email = request.getEmail().trim();
+        String email = request.getEmail();
         if (users.existsByEmailAndIdNot(email, id)) throw new IllegalArgumentException("Bu e-posta başka bir hesapta kullanılıyor.");
         if (users.existsByTcAndIdNot(request.getTc(), id)) throw new IllegalArgumentException("Bu TC başka bir hesapta kullanılıyor.");
         if (users.existsByTelNoAndIdNot(request.getTelNo(), id)) throw new IllegalArgumentException("Bu telefon başka bir hesapta kullanılıyor.");

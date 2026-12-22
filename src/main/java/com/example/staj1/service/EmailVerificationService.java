@@ -86,7 +86,7 @@ public class EmailVerificationService {
     // Hesap olsun olmasın aynı yanıt döner; böylece bu uç noktayla hangi e-postaların kayıtlı olduğu öğrenilemez.
     @Transactional
     public void resend(ResendVerificationRequest request) {
-        User user = users.findByEmail(request.getEmail().trim()).orElse(null);
+        User user = users.findByEmail(request.getEmail()).orElse(null);
         if (user == null || !user.isEnabled() || user.isEmailVerified()) {
             return;
         }
@@ -120,7 +120,7 @@ public class EmailVerificationService {
             user.setEmail(user.getPendingEmail());
             user.setPendingEmail(null);
             user.setEmailVerified(true);
-            // Oturum anahtarlarının konusu eski adres; açık oturumlar kapanır, yeni adresle giriş yapılır.
+            // Giriş adresi değişti: açık oturumlar kapanır, yeni adresle giriş yapılır.
             user.setTokenVersion(user.getTokenVersion() + 1);
             users.save(user);
             return;

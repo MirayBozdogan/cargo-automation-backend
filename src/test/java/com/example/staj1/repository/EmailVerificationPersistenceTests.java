@@ -66,6 +66,21 @@ class EmailVerificationPersistenceTests {
         assertThrows(IllegalArgumentException.class, () -> verification.verify(new VerifyEmailRequest(token)));
     }
 
+    @Test void letterCaseNeitherBlocksLoginNorOpensSecondAccount() {
+        verification.verify(new VerifyEmailRequest(lastLink()));
+        LoginRequest upper = login(); upper.setEmail(" " + email.toUpperCase(java.util.Locale.ROOT) + " ");
+        assertNotNull(auth.login(upper));
+
+        RegisterRequest second = new RegisterRequest(); second.setEmail(email.toUpperCase(java.util.Locale.ROOT)); second.setPassword("dogru-sifre-1");
+        assertThrows(IllegalArgumentException.class, () -> auth.register(second));
+    }
+
+    @Test void databaseRejectsUppercaseEmail() {
+        var error = assertThrows(jakarta.persistence.PersistenceException.class, () ->
+                em.createNativeQuery("update users set email = upper(email) where email = :email").setParameter("email", email).executeUpdate());
+        assertTrue(error.getMessage().contains("users_email_lowercase"));
+    }
+
     @Test void resentLinkClosesTheEarlierOne() {
         String first = lastLink();
         // Bir dakikalık sınırı aşmak için ilk bağlantının oluşturulma zamanı geriye alınır.

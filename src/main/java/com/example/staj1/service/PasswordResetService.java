@@ -62,7 +62,7 @@ public class PasswordResetService {
     // Hesap olsun olmasın aynı yanıt döner; böylece bu uç noktayla hangi e-postaların kayıtlı olduğu öğrenilemez.
     @Transactional
     public void requestReset(ForgotPasswordRequest request) {
-        User user = users.findByEmail(request.getEmail().trim()).orElse(null);
+        User user = users.findByEmail(request.getEmail()).orElse(null);
         if (user == null || !user.isEnabled()) {
             return;
         }

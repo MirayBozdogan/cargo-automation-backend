@@ -69,7 +69,7 @@ public class User implements UserDetails {
 
         this.name = name;
         this.surname = surname;
-        this.email = email;
+        this.email = EmailAddress.normalize(email);
         this.age = age;
         this.tc = tc;
         this.telNo = telNo;
@@ -110,7 +110,7 @@ public class User implements UserDetails {
     }
 
     public void setEmail(String email) {
-        this.email = email;
+        this.email = EmailAddress.normalize(email);
     }
 
 
@@ -169,7 +169,7 @@ public class User implements UserDetails {
 
     public String getPendingEmail() { return pendingEmail; }
 
-    public void setPendingEmail(String pendingEmail) { this.pendingEmail = pendingEmail; }
+    public void setPendingEmail(String pendingEmail) { this.pendingEmail = EmailAddress.normalize(pendingEmail); }
 
     @Override
     public boolean isEnabled() { return active; }
